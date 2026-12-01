@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Autofill profile — Application Tracker</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --hue: 185;
+        --field: oklch(0.975 0.006 var(--hue));
+        --glow-a: oklch(0.86 0.07 var(--hue) / 0.5);
+        --glow-b: oklch(0.88 0.05 250 / 0.4);
+        --glass: oklch(1 0 0 / 0.62);
+        --glass-strong: oklch(1 0 0 / 0.82);
+        --glass-edge: oklch(1 0 0 / 0.75);
+        --hairline: oklch(0.2 0.01 var(--hue) / 0.09);
+        --fill: oklch(0.2 0.01 var(--hue) / 0.05);
+        --fill-hover: oklch(0.2 0.01 var(--hue) / 0.08);
+        --text: oklch(0.21 0.012 var(--hue));
+        --muted: oklch(0.48 0.012 var(--hue));
+        --accent: oklch(0.52 0.1 var(--hue));
+        --accent-hover: oklch(0.47 0.1 var(--hue));
+        --accent-ink: oklch(0.99 0 0);
+        --accent-soft: oklch(0.52 0.1 var(--hue) / 0.12);
+        --danger: oklch(0.53 0.19 25);
+        --shadow: 0 1px 2px oklch(0.2 0.02 var(--hue) / 0.06),
+          0 12px 32px -16px oklch(0.2 0.02 var(--hue) / 0.2);
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --field: oklch(0.18 0.008 var(--hue));
+          --glow-a: oklch(0.42 0.08 var(--hue) / 0.45);
+          --glow-b: oklch(0.36 0.06 260 / 0.4);
+          --glass: oklch(0.26 0.01 var(--hue) / 0.55);
+          --glass-strong: oklch(0.24 0.01 var(--hue) / 0.8);
+          --glass-edge: oklch(1 0 0 / 0.08);
+          --hairline: oklch(1 0 0 / 0.08);
+          --fill: oklch(1 0 0 / 0.06);
+          --fill-hover: oklch(1 0 0 / 0.1);
+          --text: oklch(0.95 0.005 var(--hue));
+          --muted: oklch(0.74 0.012 var(--hue));
+          --accent: oklch(0.8 0.11 var(--hue));
+          --accent-hover: oklch(0.86 0.1 var(--hue));
+          --accent-ink: oklch(0.2 0.03 var(--hue));
+          --accent-soft: oklch(0.8 0.11 var(--hue) / 0.16);
+          --danger: oklch(0.72 0.16 25);
+          --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px -16px oklch(0 0 0 / 0.6);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; padding: 48px 24px 0;
+        background: var(--field); color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+          "Segoe UI", system-ui, sans-serif;
+        font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+        background:
+          radial-gradient(520px 420px at 92% 0%, var(--glow-a), transparent 70%),
+          radial-gradient(560px 460px at 0% 100%, var(--glow-b), transparent 70%);
+      }
+      main { max-width: 680px; margin: 0 auto; }
+      h1 { font-size: 30px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.025em; text-wrap: balance; }
+      .sub { color: var(--muted); margin: 0 0 20px; font-size: 15px; }
+      .privacy {
+        display: flex; gap: 10px; align-items: flex-start;
+        font-size: 13px; color: var(--text); margin: 0 0 32px;
+        padding: 12px 14px; border-radius: 12px; background: var(--accent-soft);
+      }
+      .privacy::before {
+        content: ""; flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px;
+        background: var(--accent);
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5 3 3.5v4c0 3.2 2.2 5.6 5 7 2.8-1.4 5-3.8 5-7v-4z'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5 3 3.5v4c0 3.2 2.2 5.6 5 7 2.8-1.4 5-3.8 5-7v-4z'/%3E%3C/svg%3E") center / contain no-repeat;
+      }
+      section {
+        margin-bottom: 20px; padding: 20px;
+        border-radius: 16px; border: 1px solid var(--hairline);
+        background: var(--glass);
+        -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+        box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
+      }
+      h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 14px; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .grid .full { grid-column: 1 / -1; }
+      @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+      label { display: block; }
+      label span { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin: 0 0 5px 2px; }
+      input[type="text"], input[type="email"], input[type="url"], textarea {
+        width: 100%; padding: 9px 11px;
+        border: 1px solid transparent; border-radius: 9px;
+        background: var(--fill); color: var(--text); font: inherit; font-size: 14px;
+        transition: background 160ms var(--ease), border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+      }
+      input::placeholder, textarea::placeholder { color: var(--muted); }
+      input:hover, textarea:hover { background: var(--fill-hover); }
+      input:focus, textarea:focus {
+        outline: none; background: var(--glass-strong);
+        border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      textarea { resize: vertical; min-height: 96px; line-height: 1.55; }
+      button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      button {
+        min-height: 36px; padding: 8px 18px; border-radius: 10px; border: 1px solid transparent;
+        background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 14px;
+        font-weight: 600; cursor: pointer;
+        box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.2), 0 1px 2px oklch(0 0 0 / 0.12);
+        transition: background 160ms var(--ease), transform 160ms var(--ease);
+      }
+      button:hover { background: var(--accent-hover); }
+      button:active { transform: scale(0.98); }
+      button.ghost { background: var(--fill); color: var(--text); box-shadow: none; }
+      button.ghost:hover { background: var(--fill-hover); }
+      button.danger { background: transparent; color: var(--danger); box-shadow: none; }
+      button.danger:hover { background: oklch(from var(--danger) l c h / 0.1); }
+      .entry {
+        border: 1px solid var(--hairline); border-radius: 12px;
+        padding: 14px; margin-bottom: 12px; background: var(--fill);
+      }
+      .entry .grid { margin-bottom: 10px; }
+      .resume-box {
+        border: 1.5px dashed var(--hairline); border-radius: 12px;
+        padding: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      }
+      .resume-name { font-weight: 600; }
+      .hint { color: var(--muted); font-size: 12.5px; }
+      .savebar {
+        position: sticky; bottom: 0; z-index: 10;
+        margin: 8px -24px 0; padding: 14px 24px;
+        background: var(--glass-strong);
+        -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+        border-top: 1px solid var(--hairline);
+        display: flex; align-items: center; gap: 12px;
+      }
+      #status { font-size: 13px; color: var(--muted); }
+      .meter { flex: 1; text-align: right; font-size: 12.5px; color: var(--muted); }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { transition-duration: 1ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Autofill profile</h1>
+      <p class="sub">Fill this in once. Applications fill themselves after that.</p>
+      <p class="privacy">
+        Everything on this page is stored only in your browser's extension storage. No
+        account, no cloud, no server of ours — your resume and history never leave this
+        computer.
+      </p>
+
+      <section>
+        <h2>Personal</h2>
+        <div class="grid">
+          <label><span>First name</span><input type="text" id="firstName" autocomplete="given-name" /></label>
+          <label><span>Last name</span><input type="text" id="lastName" autocomplete="family-name" /></label>
+          <label><span>Email</span><input type="email" id="email" autocomplete="email" /></label>
+          <label><span>Phone (with country code, e.g. +49…)</span><input type="text" id="phone" autocomplete="tel" /></label>
+          <label><span>City</span><input type="text" id="city" autocomplete="address-level2" /></label>
+          <label><span>Country</span><input type="text" id="country" autocomplete="country-name" /></label>
+          <label><span>Current company</span><input type="text" id="currentCompany" /></label>
+          <label><span>Current title</span><input type="text" id="currentTitle" /></label>
+          <label><span>Salary expectation</span><input type="text" id="salaryExpectation" placeholder="e.g. €65,000" /></label>
+          <label><span>Available from</span><input type="text" id="availableFrom" placeholder="e.g. 2026-09-01 or '3 months notice'" /></label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Links</h2>
+        <div class="grid">
+          <label><span>LinkedIn</span><input type="url" id="linkedin" placeholder="https://linkedin.com/in/…" /></label>
+          <label><span>GitHub</span><input type="url" id="github" /></label>
+          <label><span>Portfolio</span><input type="url" id="portfolio" /></label>
+          <label><span>Website</span><input type="url" id="website" /></label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Resume</h2>
+        <div class="resume-box">
+          <input type="file" id="resume-file" accept=".pdf,.doc,.docx" hidden />
+          <button type="button" class="ghost" id="resume-pick">Choose file…</button>
+          <span class="resume-name" id="resume-name">No resume uploaded</span>
+          <button type="button" class="danger" id="resume-remove" hidden>Remove</button>
+        </div>
+        <p class="hint" style="margin-top:8px">
+          PDF works best. Attached automatically to every application you fill.
+        </p>
+      </section>
+
+      <section>
+        <h2>Cover letter (default text)</h2>
+        <label>
+          <span>Used where a form has a cover-letter text box. Personalise per application when it matters.</span>
+          <textarea id="coverLetterText" rows="5"></textarea>
+        </label>
+      </section>
+
+      <section>
+        <h2>Work history</h2>
+        <div id="work-list"></div>
+        <button type="button" class="ghost" id="work-add">+ Add position</button>
+      </section>
+
+      <section>
+        <h2>Education</h2>
+        <div id="edu-list"></div>
+        <button type="button" class="ghost" id="edu-add">+ Add education</button>
+      </section>
+
+      <div class="savebar">
+        <button type="button" id="save">Save profile</button>
+        <span id="status" role="status"></span>
+        <span class="meter" id="meter"></span>
+      </div>
+    </main>
+    <script type="module" src="profile-page.js"></script>
+  </body>
+</html>

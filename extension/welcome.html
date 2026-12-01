@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Application Tracker — Getting started</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --surface: #f7f8f8;
+        --border: #e4e6e6;
+        --text: #16211f;
+        --muted: #6b7a78;
+        --accent: #0f766e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #17191a;
+          --surface: #202324;
+          --border: #32373a;
+          --text: #eceeee;
+          --muted: #9aa5a3;
+          --accent: #2dd4bf;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 48px 24px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.6;
+      }
+      main { max-width: 640px; margin: 0 auto; }
+      h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.02em; }
+      .sub { color: var(--muted); margin: 0 0 32px; }
+      ol { padding-left: 0; list-style: none; counter-reset: step; }
+      li {
+        counter-increment: step;
+        position: relative;
+        padding: 16px 16px 16px 56px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        margin-bottom: 12px;
+      }
+      li::before {
+        content: counter(step);
+        position: absolute;
+        left: 16px; top: 16px;
+        width: 26px; height: 26px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fff;
+        display: grid; place-items: center;
+        font-size: 13px; font-weight: 600;
+      }
+      @media (prefers-color-scheme: dark) { li::before { color: #10201e; } }
+      li strong { display: block; margin-bottom: 2px; }
+      li span { color: var(--muted); font-size: 14px; }
+      .note {
+        margin-top: 28px; padding: 14px 16px;
+        border-left: 3px solid var(--accent);
+        background: var(--surface);
+        font-size: 14px; color: var(--muted);
+      }
+      code {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Application Tracker</h1>
+      <p class="sub">Save the job postings you apply to into your own Notion database or Google Sheet. Free, and three steps to set up.</p>
+
+      <ol>
+        <li>
+          <strong>Choose where applications go</strong>
+          <span>Click the extension icon and pick Notion or Google Sheets.</span>
+        </li>
+        <li>
+          <strong>Connect your account</strong>
+          <span>
+            You approve access on Notion's or Google's own page. In Notion you pick exactly
+            which pages this extension may see; in Google it can only reach the spreadsheet
+            it creates.
+          </span>
+        </li>
+        <li>
+          <strong>Create your tracker</strong>
+          <span>The database or spreadsheet is built for you with the right columns.</span>
+        </li>
+      </ol>
+
+      <p class="note">
+        <strong>Then:</strong> open a job posting, click the extension icon (or press
+        <code>Ctrl</code>+<code>Enter</code> in the popup to save), and it lands in your
+        tracker. Tags start empty: add your own under Settings. Your application data goes
+        straight from this browser to your Notion workspace or spreadsheet. It never passes
+        through our servers.
+      </p>
+    </main>
+  </body>
+</html>

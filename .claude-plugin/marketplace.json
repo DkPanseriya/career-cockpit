@@ -1,0 +1,14 @@
+{
+  "name": "career-cockpit",
+  "owner": {
+    "name": "Career Cockpit"
+  },
+  "description": "Career Cockpit, an add-on that extends career-ops",
+  "plugins": [
+    {
+      "name": "cockpit",
+      "source": "./",
+      "description": "Process what you saved on the go (/cockpit:capture), research the company, find the people and plan a message to a lead (/cockpit:lead), check and find events (/cockpit:events)"
+    }
+  ]
+}

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Application Tracker</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4.5" width="12" height="9" rx="2"/><path d="M5.5 4.5V3.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1"/><path d="m5.5 9 1.8 1.8L10.8 7.5"/></svg></span>
+          <h1>Application Tracker</h1>
+        </div>
+        <button
+          id="open-settings"
+          class="icon-button hidden"
+          type="button"
+          title="Settings"
+          aria-label="Settings"
+        ><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6.5h7M14.5 6.5h2M3.5 13.5h2M9.5 13.5h7"/><circle cx="12.5" cy="6.5" r="2"/><circle cx="7.5" cy="13.5" r="2"/></svg></button>
+      </header>
+
+      <!-- 1. No destination chosen -->
+      <section id="screen-destination" class="screen hidden">
+        <h2 class="screen-title">Where should applications go?</h2>
+        <p class="screen-copy">You can change this later.</p>
+        <button id="choose-notion" class="choice" type="button">
+          <span class="choice-mark" aria-hidden="true">◼</span>
+          <span>
+            <strong>Notion</strong>
+            <em>A database with rich, formatted descriptions.</em>
+          </span>
+        </button>
+        <button id="choose-sheets" class="choice" type="button">
+          <span class="choice-mark" aria-hidden="true">▦</span>
+          <span>
+            <strong>Google Sheets</strong>
+            <em>One row per application. Plain text.</em>
+          </span>
+        </button>
+      </section>
+
+      <!-- 2. Not connected -->
+      <section id="screen-connect" class="screen hidden">
+        <h2 class="screen-title" id="connect-title">Connect Notion</h2>
+        <p class="screen-copy" id="connect-copy">
+          You'll be sent to Notion to approve access, and you choose exactly which pages
+          this extension can see.
+        </p>
+        <button id="connect-provider" class="button block" type="button">
+          Connect Notion
+        </button>
+        <button id="switch-destination" class="button ghost block" type="button">
+          Use a different destination
+        </button>
+        <p id="connect-error" class="error" role="alert"></p>
+        <p class="screen-note" id="connect-note">
+          Your application data goes straight from this browser to your Notion workspace.
+          It never passes through our servers.
+        </p>
+      </section>
+
+      <!-- 3b. Google connected, no spreadsheet -->
+      <section id="screen-sheet" class="screen hidden">
+        <h2 class="screen-title">Choose where to save</h2>
+        <p class="screen-copy">Connected to Google.</p>
+
+        <div id="existing-sheet-wrap" class="hidden">
+          <label class="field">
+            <span>Use an existing tracker</span>
+            <select id="existing-sheet"></select>
+          </label>
+          <button id="use-existing-sheet" class="button ghost block" type="button">
+            Use this spreadsheet
+          </button>
+          <p class="divider"><span>or</span></p>
+        </div>
+
+        <button id="create-sheet" class="button block" type="button">
+          Create Application Tracker spreadsheet
+        </button>
+        <p id="sheet-error" class="error" role="alert"></p>
+        <p class="screen-note">
+          We can only see spreadsheets this extension created, never the rest of your Drive.
+        </p>
+      </section>
+
+      <!-- 3. Connected, no database -->
+      <section id="screen-database" class="screen hidden">
+        <h2 class="screen-title">Choose where to save</h2>
+        <p class="screen-copy">
+          Connected to <strong id="workspace-name">your workspace</strong>.
+        </p>
+
+        <div id="existing-db-wrap" class="hidden">
+          <label class="field">
+            <span>Use an existing tracker</span>
+            <select id="existing-db"></select>
+          </label>
+          <button id="use-existing-db" class="button ghost block" type="button">
+            Use this database
+          </button>
+          <p class="divider"><span>or</span></p>
+        </div>
+
+        <label class="field">
+          <span>Create a new tracker inside</span>
+          <select id="parent-page"></select>
+        </label>
+        <button id="create-database" class="button block" type="button">
+          Create Applications database
+        </button>
+        <p id="database-error" class="error" role="alert"></p>
+        <p id="database-note" class="screen-note">
+          Don't see your page? Re-run Connect Notion and tick it in the page picker.
+        </p>
+      </section>
+
+      <!-- 4. Ready -->
+      <section id="screen-main" class="screen hidden">
+        <div class="panel-header">
+          <h2 class="screen-title">Job details</h2>
+          <button id="refresh-from-page" class="button ghost small" type="button">
+            Refresh
+          </button>
+        </div>
+
+        <p id="extract-hint" class="screen-note tight"></p>
+
+        <label class="field">
+          <span>Title</span>
+          <input id="job-title" type="text" />
+        </label>
+
+        <div class="grid two">
+          <label class="field">
+            <span>Company</span>
+            <input id="job-company" type="text" />
+          </label>
+          <label class="field">
+            <span>Recruiter</span>
+            <input id="job-recruiter" type="text" />
+          </label>
+        </div>
+
+        <div class="grid two">
+          <label class="field">
+            <span>Status</span>
+            <select id="job-status"></select>
+          </label>
+          <label class="field">
+            <span>Application date</span>
+            <input id="job-date" type="date" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Location <em>(use ; for several)</em></span>
+          <input id="job-location" type="text" />
+        </label>
+
+        <div class="field">
+          <span>Skills</span>
+          <div id="skills-list" class="skills"></div>
+          <p id="skills-empty" class="hint hidden">No tags yet. Add your own in Settings, or type them below.</p>
+        </div>
+
+        <label class="field">
+          <span>Other skills <em>(comma separated)</em></span>
+          <input id="job-other-skills" type="text" />
+        </label>
+
+        <label class="field">
+          <span>Salary</span>
+          <input id="job-salary" type="text" placeholder="Optional" />
+        </label>
+
+        <label class="field">
+          <span>Job description</span>
+          <textarea id="job-description" rows="6"></textarea>
+        </label>
+
+        <div class="sticky-actions">
+          <button id="save-job" class="button block" type="button">Save</button>
+          <p id="save-error" class="error" role="alert"></p>
+        </div>
+      </section>
+
+      <!-- 5. Saved -->
+      <section id="screen-saved" class="screen hidden">
+        <div class="success-mark" aria-hidden="true">✓</div>
+        <h2 class="screen-title" id="saved-heading">Saved</h2>
+        <p id="saved-title" class="screen-copy"></p>
+        <a id="open-saved" class="button block" href="#" target="_blank" rel="noreferrer">
+          Open it
+        </a>
+        <button id="save-another" class="button ghost block" type="button">
+          Capture another
+        </button>
+      </section>
+
+      <!-- 6. Settings -->
+      <section id="screen-settings" class="screen hidden">
+        <div class="panel-header">
+          <h2 class="screen-title">Settings</h2>
+          <button id="close-settings" class="button ghost small" type="button">Done</button>
+        </div>
+
+        <div class="settings-group">
+          <h3>Destination</h3>
+          <p class="kv"><span>Saving to</span><strong id="settings-destination">-</strong></p>
+          <p class="kv"><span>Connected</span><strong id="settings-workspace">-</strong></p>
+          <p class="kv"><span>Target</span><strong id="settings-database">-</strong></p>
+          <div class="row wrap">
+            <button id="change-database" class="button ghost small" type="button">
+              Change target
+            </button>
+            <button id="change-destination" class="button ghost small" type="button">
+              Switch destination
+            </button>
+            <button id="disconnect-provider" class="button ghost small danger" type="button">
+              Disconnect
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h3>Capture</h3>
+          <label class="toggle-row">
+            <span>Auto-tag skills from description</span>
+            <input id="auto-tag-skills" type="checkbox" />
+          </label>
+          <label class="toggle-row">
+            <span>Include time in Application Date</span>
+            <input id="date-time-enabled" type="checkbox" />
+          </label>
+          <label class="toggle-row">
+            <span>Show floating button on job pages</span>
+            <input id="floating-button-enabled" type="checkbox" />
+          </label>
+          <fieldset class="segmented-field">
+            <legend>Floating button size</legend>
+            <div class="segmented">
+              <label><input type="radio" name="floating-size" value="small" /><span>Small</span></label>
+              <label><input type="radio" name="floating-size" value="medium" /><span>Medium</span></label>
+              <label><input type="radio" name="floating-size" value="large" /><span>Large</span></label>
+            </div>
+          </fieldset>
+          <div class="row wrap">
+            <button id="reset-floating-position" class="button ghost small" type="button">
+              Reset position
+            </button>
+            <span id="floating-status" class="hint" aria-live="polite"></span>
+          </div>
+          <p class="hint">Drag the button on any job page to move it.</p>
+        </div>
+
+        <div class="settings-group">
+          <h3>Skills list</h3>
+          <label class="field">
+            <span>Your tags, one per line or comma separated</span>
+            <textarea id="skills-input" rows="4"></textarea>
+          </label>
+          <div class="row wrap">
+            <button id="save-skills" class="button ghost small" type="button">Save</button>
+            <button id="reset-skills" class="button ghost small" type="button">
+              Clear all
+            </button>
+            <span id="skills-status" class="hint"></span>
+          </div>
+        </div>
+
+      </section>
+
+      <div id="busy" class="busy hidden" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="busy-label">Working…</span>
+      </div>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

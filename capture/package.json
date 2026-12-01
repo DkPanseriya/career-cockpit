@@ -1,0 +1,22 @@
+{
+  "name": "career-cockpit-capture",
+  "version": "0.2.0",
+  "description": "Capture for Career Cockpit: pull saved links from your own queue, record what Claude made of them, hand job links to career-ops",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "capture": "bin/capture.mjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "sheet/",
+    "phone/"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/*.test.mjs\""
+  }
+}

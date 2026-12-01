@@ -1,0 +1,9 @@
+# Copy to .dev.vars (gitignored) for `wrangler dev`.
+# In production the two secrets are set with `wrangler secret put`.
+
+NOTION_CLIENT_SECRET="secret_..."
+GOOGLE_CLIENT_SECRET="GOCSPX-..."
+
+# Optional, local dev only: skip the D1 rate limiter so `wrangler dev` runs
+# before the local D1 has its table. Never set this in production.
+# DEV_SKIP_RATE_LIMIT="1"

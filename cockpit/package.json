@@ -1,0 +1,23 @@
+{
+  "name": "career-cockpit",
+  "version": "0.1.0",
+  "description": "Cockpit for Career Cockpit: reads a career-ops install, writes only through its scripts, keeps people, plans, events and sends beside it",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.mjs",
+  "exports": {
+    ".": "./lib/index.mjs",
+    "./demo": "./demo/demo.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node bin/cockpit.mjs start",
+    "test": "node --test --test-concurrency=1 \"test/*.test.mjs\"",
+    "demo": "node demo/cli.mjs"
+  },
+  "bin": {
+    "cockpit": "bin/cockpit.mjs"
+  }
+}

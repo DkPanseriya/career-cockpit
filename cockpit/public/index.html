@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Cockpit</title>
+  <script src="/js/theme-boot.js"></script>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <nav class="rail" id="rail" aria-label="Sections"></nav>
+  <main id="main">
+    <div class="strip" id="strip" role="region" aria-label="Today's sends and health"></div>
+    <div class="view" id="view"><p class="loading">Loading</p></div>
+  </main>
+  <aside class="pane" id="pane" aria-label="Details" tabindex="-1"></aside>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+{
+  "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqywvqSTNI9p+JkCwhUm5ij4GxNM7YKUHxK5bsACDXS3u7efqUy7boAaNnkRV2MI8OJP289LeU3Ux8t2Z6It6pZkQLjgPU9dc8G1JOpqkY1ElaRp0Lp18FuxbdbhdA2/ZMFWU0vRZdxhspAcxUiMBlp9iCPlgLtvRRoAwQNr1OfKL1K/EmuPC/nSNCF2opyuKofua+Il3zekJ87BgFKj+lnn3uEi9Hvipq8chEkrIJrwTjIJX975cWWftxeWqer/J5qD0h2HzElA+xx4JeARZPbu4XnyxCAy1UOXdWavLqckdHHR6STKbWIDjX9f7M9U+qle8LBoSN5c/2HbOj9vd8wIDAQAB",
+  "name": "Application Tracker for Notion & Sheets",
+  "short_name": "Application Tracker",
+  "version": "1.0.2",
+  "description": "Save the job posting you are viewing to your own Notion database or Google Sheet in one click. Free, no sign-up, no tracking.",
+  "action": {
+    "default_title": "Add to Tracker",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "identity"
+  ],
+  "host_permissions": [
+    "https://api.notion.com/*",
+    "https://sheets.googleapis.com/*",
+    "https://www.googleapis.com/*",
+    "https://job-tracker-api.job-tracker-api.workers.dev/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.linkedin.com/jobs/*",
+        "https://*.linkedin.com/jobs-guest/*",
+        "https://*.indeed.com/*",
+        "https://*.indeed.de/*",
+        "https://*.indeed.co.uk/*",
+        "https://*.indeed.fr/*",
+        "https://*.indeed.nl/*",
+        "https://*.indeed.ch/*",
+        "https://*.indeed.at/*",
+        "https://*.stepstone.de/*",
+        "https://*.stepstone.com/*",
+        "https://*.xing.com/*",
+        "https://*.join.com/*",
+        "https://*.ziprecruiter.com/*",
+        "https://*.ziprecruiter.de/*",
+        "https://*.ziprecruiter.co.uk/*",
+        "https://*.glassdoor.com/*",
+        "https://*.glassdoor.de/*",
+        "https://*.glassdoor.co.uk/*",
+        "https://*.monster.com/*",
+        "https://*.monster.de/*",
+        "https://*.dice.com/*",
+        "https://*.wellfound.com/*",
+        "https://*.simplyhired.com/*",
+        "https://*.otta.com/*",
+        "https://*.myworkdayjobs.com/*",
+        "https://*.myworkdaysite.com/*",
+        "https://*.greenhouse.io/*",
+        "https://*.lever.co/*",
+        "https://*.ashbyhq.com/*",
+        "https://*.smartrecruiters.com/*",
+        "https://*.icims.com/*",
+        "https://*.successfactors.com/*",
+        "https://*.successfactors.eu/*",
+        "https://*.taleo.net/*",
+        "https://*.oraclecloud.com/*",
+        "https://*.eightfold.ai/*",
+        "https://*.avature.net/*",
+        "https://*.workable.com/*",
+        "https://*.bamboohr.com/*",
+        "https://*.jobvite.com/*",
+        "https://*.recruitee.com/*",
+        "https://*.personio.de/*",
+        "https://*.personio.com/*",
+        "https://*.teamtailor.com/*",
+        "https://*.breezy.hr/*",
+        "https://*.applytojob.com/*",
+        "https://ats.rippling.com/*",
+        "https://*.pinpointhq.com/*",
+        "https://*.comeet.co/*",
+        "https://*.homerun.co/*",
+        "https://*.csod.com/*",
+        "https://workforcenow.adp.com/*",
+        "https://myjobs.adp.com/*",
+        "https://*.ultipro.com/*",
+        "https://recruiting.paylocity.com/*",
+        "https://*.paycomonline.net/*",
+        "https://*.dayforcehcm.com/*",
+        "https://*.firststage.co/*",
+        "https://careers.withwaymo.com/*",
+        "https://*.waymo.com/*",
+        "https://*.wayve.ai/*",
+        "https://*.appliedintuition.com/*",
+        "https://careers.deere.com/*",
+        "https://jobs.deere.com/*",
+        "https://jobs.bosch.com/*",
+        "https://careers.bosch.com/*",
+        "https://*.amazon.jobs/*",
+        "https://jobs.apple.com/*",
+        "https://www.google.com/about/careers/*",
+        "https://careers.google.com/*",
+        "https://careers.microsoft.com/*",
+        "https://jobs.careers.microsoft.com/*",
+        "https://www.metacareers.com/*",
+        "https://jobs.netflix.com/*",
+        "https://explore.jobs.netflix.net/*",
+        "https://www.tesla.com/careers/*",
+        "https://www.tesla.com/*/careers/*"
+      ],
+      "js": [
+        "content_script.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+  }
+}

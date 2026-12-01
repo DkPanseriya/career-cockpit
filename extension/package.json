@@ -1,0 +1,12 @@
+{
+  "name": "job-tracker-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/lib.test.mjs && node test/extract.test.mjs && node test/autofill.test.mjs && node test/floating.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0"
+  }
+}

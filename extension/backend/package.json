@@ -1,0 +1,20 @@
+{
+  "name": "job-tracker-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute job-tracker --file=./schema.sql",
+    "db:init:remote": "wrangler d1 execute job-tracker --remote --file=./schema.sql",
+    "test": "node test/worker.test.mjs"
+  },
+  "devDependencies": {
+    "sql.js": "^1.10.3",
+    "wrangler": "^4"
+  },
+  "overrides": {
+    "workerd": "npm:empty-npm-package@1.0.0"
+  }
+}

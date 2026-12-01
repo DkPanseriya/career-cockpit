@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com https://script.google.com https://script.googleusercontent.com; worker-src 'self'">
+<meta name="theme-color" content="#0d1117">
+<title>Save to inbox</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="share.css">
+</head>
+<body>
+<main>
+  <h1>Save to inbox</h1>
+
+  <section id="compose">
+    <label for="text">Link or text</label>
+    <textarea id="text" rows="5" placeholder="Paste a link, a post, a list of companies"></textarea>
+    <label for="note">Your note (optional)</label>
+    <input id="note" placeholder="Worth it? Ask Jonas? Go to this?">
+    <button id="save" type="button">Save</button>
+  </section>
+
+  <p id="status" role="status"></p>
+  <p id="waiting" hidden></p>
+
+  <details id="settings">
+    <summary>Settings</summary>
+
+    <fieldset>
+      <legend>Where your saves go</legend>
+      <label class="choice"><input type="radio" name="queue" value="sheet"> Google Sheet</label>
+      <label class="choice"><input type="radio" name="queue" value="github"> GitHub issues</label>
+    </fieldset>
+
+    <div id="sheet-fields">
+      <label for="sheet-url">Web app address</label>
+      <input id="sheet-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="sheet-key">Key</label>
+      <input id="sheet-key" type="password" autocomplete="off" spellcheck="false" placeholder="from Capture > Show my key">
+      <p class="hint">Saves go from this device to your own sheet at Google. The key stays in this browser.</p>
+    </div>
+
+    <div id="github-fields" hidden>
+      <label for="repo">Private repo</label>
+      <input id="repo" placeholder="your-user/career-inbox" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="token">GitHub token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false">
+      <p class="hint">Use a fine-grained token limited to that one repo, with Issues read and write. It stays in this browser and is sent only to api.github.com.</p>
+    </div>
+
+    <button id="keep" type="button">Keep on this device</button>
+    <button id="forget" class="quiet" type="button">Forget the connection</button>
+
+    <h2>Laptop button</h2>
+    <p class="hint">Drag this to your bookmarks bar. On any page, click it to save that page here.</p>
+    <p><a id="bookmarklet" class="bookmarklet" href="#">Save to inbox</a></p>
+  </details>
+</main>
+<script src="send.js"></script>
+<script src="share.js"></script>
+</body>
+</html>

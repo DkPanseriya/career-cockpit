@@ -1,0 +1,12 @@
+node_modules/
+.env
+.dev.vars
+project.yaml
+.wrangler/
+dist/
+.claude/
+extension/STORE_LISTING.md
+extension/store/listing.md
+extension/store/README.md
+data/
+*.log
