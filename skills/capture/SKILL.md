@@ -1,6 +1,6 @@
 ---
 name: capture
-description: Work through the links and posts the user saved from the phone or laptop (Career Cockpit Capture). Use when the user says "process my inbox", "work through my captures", "what did I save", or runs /cockpit:capture. Each item gets a kind, a short verdict and a next step, written back to the queue they saved it in.
+description: 'Work through the links and posts the user saved from the phone or laptop (Career Cockpit Capture). Use when the user says "process my inbox", "work through my captures", "what did I save", or runs /cockpit:capture. Each item gets a kind, a short verdict and a next step, written back to the queue they saved it in.'
 ---
 
 # Process my inbox

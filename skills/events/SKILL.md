@@ -1,6 +1,6 @@
 ---
 name: events
-description: Add, check and judge events in Career Cockpit (hackathons, meetups, job fairs, conferences, expos, programmes, competitions), or search for new ones in the user's field and region. Use when the user shares or names an event ("is this worth going to?", "add this meetup", "check this hackathon"), asks for a search ("find events for me", "any hackathons coming up?", "what's on in my field this autumn"), or runs /cockpit:events.
+description: 'Add, check and judge events in Career Cockpit (hackathons, meetups, job fairs, conferences, expos, programmes, competitions), or search for new ones in the user''s field and region. Use when the user shares or names an event ("is this worth going to?", "add this meetup", "check this hackathon"), asks for a search ("find events for me", "any hackathons coming up?", "what''s on in my field this autumn"), or runs /cockpit:events.'
 ---
 
 # Events worth the user's time

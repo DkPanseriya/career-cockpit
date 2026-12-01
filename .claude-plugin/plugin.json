@@ -3,6 +3,7 @@
   "displayName": "Career Cockpit",
   "version": "0.3.0",
   "description": "An add-on that extends career-ops: /cockpit:capture works through the links and posts you saved on the go, /cockpit:lead turns a hiring post into a company brief, the people there worth a message, a step plan with a drafted first message, and the role handed to career-ops, /cockpit:events checks, judges and finds events. Nothing is sent for you",
+  "author": { "name": "Darshak Panseriya", "url": "https://github.com/DkPanseriya" },
   "license": "MIT",
   "keywords": [
     "career",

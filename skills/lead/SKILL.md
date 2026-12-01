@@ -1,6 +1,6 @@
 ---
 name: lead
-description: Turn a hiring post or a person into a lead in Career Cockpit: a plain verdict on whether they are worth a message, a brief on the company from its own site, the other people there worth a message, a step plan, and a drafted first message, stored where the cockpit shows them. Use when the user pastes or names a hiring post, a recruiter, a hiring manager or someone they want to reach ("is this worth reaching out?", "help me message her", "add him as a lead", "/cockpit:lead"), and later when they report what happened ("sent it", "she replied", "he accepted", "no answer, close it").
+description: 'Turn a hiring post or a person into a lead in Career Cockpit: a plain verdict on whether they are worth a message, a brief on the company from its own site, the other people there worth a message, a step plan, and a drafted first message, stored where the cockpit shows them. Use when the user pastes or names a hiring post, a recruiter, a hiring manager or someone they want to reach ("is this worth reaching out?", "help me message her", "add him as a lead", "/cockpit:lead"), and later when they report what happened ("sent it", "she replied", "he accepted", "no answer, close it").'
 ---
 
 # A lead: someone worth a message
