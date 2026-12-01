@@ -170,7 +170,7 @@ Build the GitHub shortcut's steps 1 to 4, then:
 
 ### Android, and any browser: the share page
 
-The page in [`phone/`](phone/) must be served over HTTPS. The simplest way: fork this repo on GitHub and turn on GitHub Pages for it (Settings, Pages, branch `main`). The page is then at `https://<you>.github.io/career-cockpit/capture/phone/`. It has no server of its own: saves go from your device straight to your Sheet or to GitHub.
+Open **<https://dkpanseriya.github.io/career-cockpit/capture/phone/>**. It is the page in [`phone/`](phone/), hosted on GitHub Pages. It has no server of its own: your settings stay in your browser, and saves go from your device straight to your Sheet or to GitHub. To host your own copy instead, fork this repo and turn on GitHub Pages for it (Settings, Pages, branch `main`).
 
 1. Open the page in Chrome on the phone and choose **Add to Home screen** (or **Install app**).
 2. Open it, then **Settings**: choose **Google Sheet** (Web app URL and key) or **GitHub issues** (repo and token), and tap **Keep on this device**.
