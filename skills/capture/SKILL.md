@@ -29,9 +29,9 @@ First run `capture config --json`. It gives `dataDir` (where every file below li
 | Kind | It is | Then read |
 |---|---|---|
 | `job` | a job posting | [job.md](job.md) |
-| `person` | a person worth contacting, or a hiring post by a person | [person.md](person.md): a company brief, the person and up to three more there, a draft; with the Cockpit installed, also a step plan; the role to career-ops |
-| `event` | a meetup, fair, conference, hackathon, programme | [event.md](event.md): a row with checked facts; with the Cockpit installed, also a judged score |
-| `company` | a company, or a list of companies | [company.md](company.md): the list, and for the ones that stand out a brief and people worth a message |
+| `person` | a person worth contacting, or a hiring post by a person (a PhD opening too) | [person.md](person.md): a company brief, the person and up to three more there (each kept, also two on one post), a draft; with the Cockpit installed, also a step plan, and for a PhD opening a lead plan with the application deadline and documents; the role to career-ops |
+| `event` | a meetup, fair, conference, hackathon, programme, fellowship | [event.md](event.md): a row with checked facts; with the Cockpit installed, also a judged score, and for a programme or fellowship the user could apply to a lead plan (deadline, eligibility, documents) |
+| `company` | a company, or a list of companies | [company.md](company.md): the list, and for the ones that stand out a brief, people worth a message, and with the Cockpit installed a lead plan (who to contact first, by when) |
 | `other` | anything else, or a page that cannot be read | nothing more: say in the verdict what it is, or what was tried |
 
    Read only the file for the kind at hand.
@@ -43,5 +43,7 @@ First run `capture config --json`. It gives `dataDir` (where every file below li
 
    If it reports that the outcome was not written back, carry on: the next `capture pull` retries it.
 4. When every item is done, give one line per item: what it was, the verdict, the next step, and what was made.
+
+**The lead plan.** A saved item with no person to carry a plan (a programme, a company, a PhD deadline) gets one of its own with the Cockpit: `cockpit lead plan set <id> --file <plan.md>`, where `<id>` is the item's id (`c3`). The Cockpit's Leads section then shows its steps, and Today lists the next one on its day. The plan is written like a person's (see `cockpit/DATA.md`, plans/<name>.md); put a deadline in a step's `When` line as a date (`by 15 Jan 2027`). Without the Cockpit, the deadline and the documents go in `--next` and the verdict.
 
 A link that cannot be read (login wall, removed page) is still recorded: kind as best known, verdict "Could not read the page: <why>", next step "Open it yourself" or similar.

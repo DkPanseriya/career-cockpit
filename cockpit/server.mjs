@@ -248,6 +248,32 @@ export function createCockpitServer({ folder = '', host = '127.0.0.1', port = DE
       if (query.trim().length < 2) return { terms: [], corrected: {}, total: 0, groups: [] };
       return L.searchInstall(need(), query);
     }],
+    ['GET', /^\/api\/lead\/([^/]+)$/, (m) => L.leadDetail(need(), id(m), today())],
+    // A saved item's own follow-up: next date, a note, close and reopen, and its plan's steps.
+    // Each can be undone: the leads.tsv row, and for a tick the step marks, as they were.
+    ['PATCH', /^\/api\/lead\/([^/]+)$/, (m, b) => {
+      const c = need();
+      const item = id(m);
+      const f = {};
+      if (b.next_date !== undefined) f.next_date = String(b.next_date);
+      if (b.note !== undefined) f.note = text(b.note, 'The note');
+      const r = undoable(c, [['leads', item]], () => L.updateLead(c, item, f, today()));
+      return { ok: true, lead: r.result, undo: r.undo };
+    }],
+    ['POST', /^\/api\/lead\/([^/]+)\/close$/, (m, b) => { const c = need(); const item = id(m); const r = undoable(c, [['leads', item]], () => L.closeLead(c, item, String(b.reason || ''), today())); return { ok: true, lead: r.result, undo: r.undo }; }],
+    ['POST', /^\/api\/lead\/([^/]+)\/reopen$/, (m) => { const c = need(); const item = id(m); const r = undoable(c, [['leads', item]], () => L.reopenLead(c, item, today())); return { ok: true, lead: r.result, undo: r.undo }; }],
+    ['POST', /^\/api\/lead\/([^/]+)\/step$/, (m, b) => {
+      const c = need();
+      const item = id(m);
+      const chg = {};
+      if (b.done !== undefined) chg.done = b.done === true;
+      if (b.state !== undefined) chg.state = String(b.state);
+      if (b.due !== undefined) chg.due = String(b.due);
+      const before = L.readRows(c.dataRoot, 'steps');
+      const r = undoable(c, [['leads', item]], () => L.markLeadStep(c, { item, step: text(b.step, 'step', 200), ...chg }, today()));
+      at.undo.get(r.undo).entries.push({ rows: [], sends: [], steps: before });
+      return { ok: true, ...r.result, undo: r.undo };
+    }],
     ['GET', /^\/api\/person\/([^/]+)$/, (m) => L.personDetail(need(), id(m), today())],
     ['POST', /^\/api\/person\/([^/]+)\/decide$/, (m, b) => {
       const c = need();

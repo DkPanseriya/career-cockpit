@@ -209,7 +209,7 @@ export function careerOpsHealth({ folder, projectRoot, dataRoot }) {
   const st = readStates({ projectRoot, dataRoot });
   out.states = { ok: !st.warning, why: st.warning || `${st.states.length} states from templates/states.yml` };
   const first = readTracker({ dataRoot }).rows[0];
-  if (!first) out.write = { ok: false, why: 'The tracker has no rows yet, so status writes cannot be tried.' };
+  if (!first) out.write = { ok: true, warn: true, why: 'The tracker has no rows yet, so the status-write check is skipped. It runs once there is a first application.' };
   else {
     try {
       setJobStatus({ projectRoot, dataRoot, row: first.num, state: first.status, dryRun: true });

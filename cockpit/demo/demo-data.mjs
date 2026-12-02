@@ -151,6 +151,7 @@ export const LEDGER = [
 
 // Every demo link is on an example.test host: a made-up name on a real site could be a real person.
 const li = (slug) => `https://people.example.test/${slug}`;
+export const PHD_POST = 'https://jobs.example.test/tu-nordhafen/phd-radar-camera-fusion';
 export const JONAS_POST = 'https://people.example.test/jonas-reuter/posts/fernlicht-hiring-perception-engineer';
 export const PEOPLE = [
   { name: 'Jonas Reuter', role: 'Head of Perception', company: 'Fernlicht Robotics', link: JONAS_POST, brief: 'briefs/fernlicht-robotics.md', why: 'Posted himself that he is hiring a perception engineer in Munich', next_step: 'Follow-up message', next_date: 0, draft: 'drafts/P1-jonas-reuter.md', item: 'c1', added: 4, status: 'In process', notes: [[3, 'started (Connection note to Jonas)']] },
@@ -166,6 +167,9 @@ export const PEOPLE = [
   { name: 'Matteo Grisoni', role: 'Lead MLOps Engineer', company: 'Lumarik AI', link: li('matteo-grisoni-demo'), why: 'Would be the lead on the perception-data role', next_step: 'Wait for his answer on the team setup', next_date: '+2', draft: '', item: '', added: 7, status: 'In process', notes: [[5, 'sent']] },
   { name: 'Nora Feldkamp', role: 'Talent Acquisition Lead', company: 'Brisanto Mobility', link: li('nora-feldkamp-demo'), why: 'Hires for the parking-functions perception team', next_step: 'Connection note', next_date: '', draft: '', item: '', added: 41, status: 'Drafted', notes: [] },
   { name: 'Ines Pohlmann', role: 'Recruiter', company: 'Morandt Automation', link: li('ines-pohlmann-demo'), why: 'Recruits for the vision team in Stuttgart', next_step: 'Connection note', next_date: '', draft: '', item: '', added: 52, status: 'Drafted', notes: [] },
+  // Two people named on one post (one link): both kept, both from the saved item c3.
+  { name: 'Lena Wiesner', role: 'Professor, Institute for Mobile Perception', company: 'TU Nordhafen', link: PHD_POST, why: 'Leads the group that advertised the radar-camera fusion PhD', next_step: 'Connection note', draft: 'drafts/P14-lena-wiesner.md', item: 'c3', next_date: '+4', added: 8, status: 'In process', notes: [[6, 'sent']] },
+  { name: 'Jakob Rehm', role: 'Group coordinator', company: 'TU Nordhafen', link: PHD_POST, why: 'Named on the posting for questions about the application', next_step: '', draft: '', item: 'c3', added: 8, status: 'Identified', notes: [] },
 ];
 
 // The day `n` days ahead as "3 Dec", for a plan's When line.
@@ -174,8 +178,53 @@ const dayMonth = (iso) => `${Number(iso.slice(8))} ${MON[Number(iso.slice(5, 7))
 
 // Drafted first messages the demo writes to data/cockpit/drafts/.
 export const DRAFTS = {
+  'drafts/P14-lena-wiesner.md': 'Short note to Prof. Wiesner (under 300 characters).\n\nDear Prof. Wiesner, I saw the PhD position on radar-camera fusion. I work on exactly this on embedded targets and would like to ask whether the group takes applications outside the main round.\n',
   'drafts/P1-jonas-reuter.md': 'Connection note on his post (under 300 characters).\n\nHi Jonas, I saw your post about the Perception Engineer role in Munich. I build camera and radar fusion on embedded targets today and would like to hear how your team works.\n',
 };
+
+// The saved items behind the Leads section: a hiring post by a person, a startup, a PhD opening,
+// a programme, a meetup, a job link handed to career-ops, one nobody looked at, one that gave nothing
+// (c1, the hiring post, is written by demo.mjs). `day` counts back from today; the people and
+// events each produced point back by `item`.
+export const CAPTURES = [
+  { id: 'c2', day: 12, source: 'phone', link: 'https://startups.example.test/lumenfeld-robotics', text: 'Lumenfeld Robotics, Karlsruhe: seed round closed, eleven people, vision-guided picking cells for small factories. No open roles yet, they say they hire after the next pilot.', note: 'worth watching, no role yet', status: 'processed', kind: 'company', verdict: 'Seed stage, eleven people, no perception role open yet. Kept on the watch list.', next_step: 'Look at their jobs page again in a month', result: 'companies-seen.tsv Lumenfeld Robotics' },
+  { id: 'c3', day: 8, source: 'phone', link: PHD_POST, text: 'PhD position (m/f/d), TU Nordhafen, Institute for Mobile Perception. Learned radar-camera fusion for automated driving, three years, TV-L E13, start any time. Questions: Jakob Rehm. Apply to Prof. Lena Wiesner.', note: 'a fallback if the search stalls', status: 'processed', kind: 'person', verdict: 'A funded PhD in his field, but a different road from the job search. The professor and the coordinator are worth one note each.', next_step: 'Connection note to Prof. Wiesner', result: 'people.tsv P14, P15' },
+  { id: 'c4', day: 14, source: 'folder', link: 'https://events.example.test/ardelune-founders-fellowship', text: 'Ardelune Founders Fellowship: twelve weeks with a robotics founding team in Berlin, stipend, applications close in about six weeks.', note: 'founder side of robotics?', status: 'processed', kind: 'event', verdict: 'A real look at founding work, with a stipend. A detour from the job search, so scored 6.', next_step: 'Decide before the application closes', result: 'events.tsv E9' },
+  { id: 'c5', day: 26, source: 'phone', link: 'https://events.example.test/brakvel-slam-evening', text: 'Brakvel SLAM Evening, lightning talks on mapping and localisation, co-working loft in Schwabing.', note: '', status: 'processed', kind: 'event', verdict: 'Friendly room, mostly students. Worth an evening, not a trip.', next_step: 'Go, and ask who works on localisation', result: 'events.tsv E5' },
+  { id: 'c6', day: 1, source: 'phone', link: 'https://jobs.example.test/thallweiss-systems/robotics-software-engineer-ros2', text: 'Thallweiss Systems is looking for a Robotics Software Engineer (ROS 2), Vienna.', note: 'the ROS 2 team in Vienna', status: 'processed', kind: 'job', verdict: 'Handed to career-ops for a full evaluation.', next_step: 'Ask career-ops to work through its inbox; the report follows', result: 'career-ops inbox', sent_to: 'career-ops inbox' },
+  { id: 'c7', day: 0, source: 'phone', link: 'https://people.example.test/svea-lindqvist/posts/radar-team-zurich', text: 'We are growing the imaging radar team in Zurich. If you have shipped radar perception to a vehicle, write to me.', note: 'radar people in Zurich?', status: 'new' },
+  { id: 'c8', day: 18, source: 'phone', link: 'https://news.example.test/recruiting-tool-launch', text: 'Launch post for a recruiting tool: screen a hundred applicants an hour.', note: '', status: 'processed', kind: 'other', verdict: 'A sales post about a recruiting tool: not a role, a person or an event.', next_step: 'Nothing to do', result: '' },
+];
+// A saved item with no person gets its own plan: the fellowship (c4) has a deadline, eligibility
+// terms and documents. plans/<item>.md plus a row in leads.tsv; step 1 is done, step 2 is the user's
+// own move on a later day, so the lead waits (Waiting) until then.
+export const LEAD_PLANS = {
+  c4: {
+    text: ({ F }) => `# Ardelune Founders Fellowship
+
+## Action plan
+
+### 1. Check eligibility and the programme terms
+- When: done
+- Link: https://events.example.test/ardelune-founders-fellowship
+Open to people with two or more years in robotics; a stipend, twelve weeks in Berlin, no equity taken.
+
+### 2. Write the application
+- When: by ${dayMonth(F(20))}
+- Files: cv.pdf; motivation.md
+One page on why a robotics founding team, and what he would build there.
+
+### 3. Submit before the deadline
+- When: by ${dayMonth(F(40))}
+Applications close on the registration deadline of the event.
+`,
+    marks: [{ step: 'check-eligibility-and-the-programme-terms', done: 10 }],
+    row: { status: 'open', notes: [[10, 'plan stored']] },
+  },
+};
+export const COMPANIES_SEEN = [
+  { name: 'Lumenfeld Robotics', link: 'https://startups.example.test/lumenfeld-robotics', line: 'Karlsruhe, seed stage, vision-guided picking cells; hires after the next pilot', item: 'c2', added: 12 },
+];
 
 export const MEETUP = 'Tessmar Perception Night';
 export const PLANS = {
@@ -230,15 +279,15 @@ Thanks for accepting, Tobias. My application is in. One question: do you train t
 };
 
 export const EVENTS = [
-  { name: MEETUP, type: 'meetup', date: '+18', city: MUC, venue: 'Werkhalle 3, upper floor', fee: 'free', entry: 'registration', deadline: '+16', link: 'https://events.example.test/tessmar-perception-night', verified: 'verified', gives: 'Three talks by perception leads, Jonas Reuter of Fernlicht Robotics among them', score: 7, score_why: 'Small room with the people who hire perception engineers in Munich; one hiring manager speaks', status: 'Watching', added: 4, item: '', notes: [] },
+  { name: MEETUP, type: 'meetup', date: '+18', city: MUC, venue: 'Werkhalle 3, upper floor', fee: 'free', entry: 'registration', deadline: '+16', link: 'https://events.example.test/tessmar-perception-night', verified: 'verified', gives: 'Three talks by perception leads, Jonas Reuter of Fernlicht Robotics among them', score: 7, score_why: 'Small room with the people who hire perception engineers in Munich; one hiring manager speaks', status: 'Watching', added: 4, item: 'c1', notes: [] },
   { name: 'Route Hack', type: 'hackathon', date: '+9', end_date: '+10', city: MUC, venue: 'Campus hall B', fee: 'free', entry: 'application', deadline: '+4', link: 'https://events.example.test/route-hack', verified: 'verified', gives: 'Two days on real robot data; robotics firms judge; a public project to show', score: 8, score_why: 'A portfolio piece built on real sensor data, judged by people who hire', status: 'Watching', added: 6, item: '', notes: [] },
   { name: 'Varenta Career Fair South', type: 'job fair', date: '+30', city: STR, venue: 'Exhibition hall 4', fee: 'free', entry: 'open', deadline: '', link: 'https://events.example.test/varenta-career-fair-south', verified: 'unverified: listing on an events site', gives: 'Stands of about sixty employers, a dozen in automotive and robotics', score: 5, score_why: 'Broad fair; few perception teams came last year', status: 'Watching', added: 10, item: '', notes: [] },
   { name: 'Ostrelle Autonomy Summit', type: 'conference', date: '+20', end_date: '+21', city: ZRH, venue: 'Lakeside congress centre', fee: 'CHF 180', entry: 'registration', deadline: '', link: 'https://events.example.test/ostrelle-autonomy-summit', verified: 'verified', gives: 'Two days of talks on perception, mapping and safety; a poster session', score: 7, score_why: 'Strong programme, and two companies I applied to present', status: 'Registered', added: 18, item: '', notes: [[16, 'status Registered']] },
-  { name: 'Brakvel SLAM Evening', type: 'meetup', date: 10, city: MUC, venue: 'Co-working loft, Schwabing', fee: 'free', entry: 'registration', deadline: '', link: 'https://events.example.test/brakvel-slam-evening', verified: 'verified', gives: 'Lightning talks on mapping and localisation', score: 4, score_why: 'Friendly room, mostly students, few people hiring', status: 'Attended', added: 25, item: '', notes: [[10, 'met two engineers from Juniqo Robotics']] },
+  { name: 'Brakvel SLAM Evening', type: 'meetup', date: 10, city: MUC, venue: 'Co-working loft, Schwabing', fee: 'free', entry: 'registration', deadline: '', link: 'https://events.example.test/brakvel-slam-evening', verified: 'verified', gives: 'Lightning talks on mapping and localisation', score: 4, score_why: 'Friendly room, mostly students, few people hiring', status: 'Attended', added: 25, item: 'c5', notes: [[10, 'met two engineers from Juniqo Robotics']] },
   { name: 'Quintmoor Embedded Vision Day', type: 'expo', date: 5, city: STR, venue: 'Trade fair hall 7', fee: 'EUR 45', entry: 'registration', deadline: '', link: 'https://events.example.test/quintmoor-embedded-vision-day', verified: 'verified', gives: 'Vendor booths and two talks on running models on small boards', score: 5, score_why: 'Mostly vendor booths; a day and a train ticket for two talks', status: 'Skipped', added: 20, item: '', notes: [[8, 'status Skipped']] },
   { name: 'Velmarsk Robotics Meetup Vienna', type: 'meetup', date: '+25', city: VIE, venue: 'Technology park, room 2', fee: 'free', entry: 'registration', deadline: '', link: 'https://events.example.test/velmarsk-robotics-meetup', verified: 'unverified: post in a ROS forum', gives: 'Talks on ROS 2 in production', score: '', score_why: '', status: 'Watching', added: 2, item: '', notes: [] },
   { name: 'Corvinth Vision Days', type: 'conference', date: '+33', end_date: '+34', city: BER, venue: 'Old power station', fee: 'EUR 240 early bird', entry: 'registration', deadline: '+16', link: 'https://events.example.test/corvinth-vision-days', verified: 'verified', gives: 'Computer vision research and industry talks, a job wall', score: 8, score_why: 'The best programme of the season; the early-bird price ends with registration', status: 'Watching', added: 9, item: '', notes: [] },
-  { name: 'Ardelune Founders Fellowship', type: 'programme', date: '+60', city: BER, venue: '', fee: 'free', entry: 'application', deadline: '+40', link: 'https://events.example.test/ardelune-founders-fellowship', verified: 'verified', gives: 'Twelve weeks with a robotics founding team, a stipend', score: 6, score_why: 'A real look at founding work; a detour from the job search', status: 'Watching', added: 12, item: '', notes: [] },
+  { name: 'Ardelune Founders Fellowship', type: 'programme', date: '+60', city: BER, venue: '', fee: 'free', entry: 'application', deadline: '+40', link: 'https://events.example.test/ardelune-founders-fellowship', verified: 'verified', gives: 'Twelve weeks with a robotics founding team, a stipend', score: 6, score_why: 'A real look at founding work; a detour from the job search', status: 'Watching', added: 12, item: 'c4', notes: [] },
 ];
 
 // Company briefs a skill writes from the company's own site and the post (DATA.md, briefs/).

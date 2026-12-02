@@ -3,13 +3,13 @@
 // restriction, `deadline` the registration deadline, `verified` "verified" or "unverified: <where
 // the facts came from>". The cockpit adds type, end date, venue, what it gives, one judged
 // score from 1 to 10 with a one-line why, and a status.
-import { addRecord } from '../../capture/lib/records.mjs';
+import { addRecord, ENTRY_VALUES } from '../../capture/lib/records.mjs';
 import { daysBetween, isDay } from './dates.mjs';
 import { addDatedNote, cockpitDir, readRows, updateRows } from './store.mjs';
 
 export const EVENT_TYPES = ['hackathon', 'meetup', 'conference', 'job fair', 'expo', 'programme', 'competition', 'other'];
 export const EVENT_STATUSES = ['Watching', 'Registered', 'Going', 'Attended', 'Skipped', 'Archived'];
-export const ENTRY_VALUES = ['open', 'registration', 'application', 'invite only', 'students only', 'sold out'];
+export { ENTRY_VALUES };
 export const EVENT_DEADLINE_DAYS = 14;
 export const EVENT_WORTH = 6;
 
@@ -27,6 +27,7 @@ export function readEvents({ dataRoot }) {
 
 function check(fields) {
   if (fields.type && !EVENT_TYPES.includes(fields.type)) throw new Error(`type must be one of ${EVENT_TYPES.join(', ')}`);
+  if (fields.entry && !ENTRY_VALUES.includes(String(fields.entry).toLowerCase())) throw new Error(`entry must be one of ${ENTRY_VALUES.join(', ')}`);
   if (fields.status && !EVENT_STATUSES.includes(fields.status)) throw new Error(`status must be one of ${EVENT_STATUSES.join(', ')}`);
   for (const k of ['date', 'end_date', 'deadline']) if (fields[k] && !isDay(fields[k])) throw new Error(`${k} must be YYYY-MM-DD`);
   if (fields.score !== undefined && fields.score !== '') {
@@ -44,6 +45,7 @@ export function addEvent({ dataRoot }, fields) {
 /** Change fields of an event; a status change is dated in its notes. */
 export function updateEvent({ dataRoot }, id, fields, today) {
   check(fields);
+  if (fields.entry) fields = { ...fields, entry: String(fields.entry).toLowerCase() };
   return updateRows(dataRoot, 'events', (rows) => {
     const row = rows.find((r) => r.id === id);
     if (!row) throw Object.assign(new Error(`No event ${id}`), { code: 'not-found' });

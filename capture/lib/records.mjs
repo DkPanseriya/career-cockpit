@@ -17,6 +17,9 @@ import { updateTable } from './tsv.mjs';
 
 const lower = (s) => String(s || '').trim().toLowerCase();
 
+/** The entry restrictions an event may carry (cockpit/DATA.md). */
+export const ENTRY_VALUES = ['open', 'registration', 'application', 'invite only', 'students only', 'sold out'];
+
 export const TABLES = {
   people: {
     file: 'people.tsv',
@@ -49,11 +52,26 @@ export function fallbackId(table, row) {
   return `${t.idPrefix.toLowerCase()}${crypto.createHash('sha1').update(key).digest('hex').slice(0, 6)}`;
 }
 
-/** Give every row of an id-carrying table an id. Changes rows in place. */
+/**
+ * Give every row of an id-carrying table an id. Changes rows in place. Two rows that share a
+ * key (two people named on one post share its link) must not share a derived id: the second
+ * one's id also takes in its name. The first keeps the id it always read as.
+ * Readers and writers both go through here, so a row reads as the same id before and after a write.
+ */
 export function ensureIds(table, rows) {
   const t = TABLES[table];
   if (!t?.idPrefix) return rows;
-  for (const r of rows) if (!r.id) r.id = fallbackId(table, r);
+  const taken = new Set(rows.map((r) => r.id).filter(Boolean));
+  for (const r of rows) {
+    if (r.id) continue;
+    let id = fallbackId(table, r);
+    for (let n = 0; taken.has(id); n++) {
+      const h = crypto.createHash('sha1').update(`${t.key(r)}|${lower(r.name)}|${n}`).digest('hex').slice(0, 6);
+      id = `${t.idPrefix.toLowerCase()}${h}`;
+    }
+    taken.add(id);
+    r.id = id;
+  }
   return rows;
 }
 
@@ -64,13 +82,23 @@ export function addRecord(dataDir, table, fields, { replace = false } = {}) {
   if (unknown.length) throw new Error(`${table} has no field ${unknown.join(', ')}. Fields: ${t.columns.join(', ')}`);
   const clean = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, String(v ?? '').replace(/\s*\n\s*/g, ' ').trim()]));
   if (clean.link) clean.link = normaliseLink(clean.link);
+  if (table === 'events' && clean.entry) {
+    clean.entry = clean.entry.toLowerCase();
+    if (!ENTRY_VALUES.includes(clean.entry)) throw new Error(`entry must be one of ${ENTRY_VALUES.join(', ')}`);
+  }
   delete clean.id; // ids are given here, never chosen by the caller
   const key = t.key(clean);
   if (!key) throw new Error(`${table} needs a link or a name`);
   const file = path.join(dataDir, t.file);
   return updateTable(file, t.columns, (rows) => {
     if (t.idPrefix) ensureIds(table, rows);
-    const row = rows.find((r) => t.key(r) === key);
+    let row = rows.find((r) => t.key(r) === key);
+    // Two people named on one post share its link, which is their key: the same link with
+    // another name is another person. A row with no name (either side) still merges.
+    if (row && table === 'people' && clean.name) {
+      const same = rows.filter((r) => t.key(r) === key);
+      row = same.find((r) => lower(r.name) === lower(clean.name)) || same.find((r) => !String(r.name || '').trim()) || null;
+    }
     if (row) {
       for (const [k, v] of Object.entries(clean)) if (v && (replace || !row[k])) row[k] = v;
       return { what: replace ? 'updated' : 'kept', file, row: { ...row } };

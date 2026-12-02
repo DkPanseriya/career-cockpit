@@ -111,7 +111,7 @@ test('/api/state: the shape the page needs', async () => {
   assert.ok(s.todayView.counts.do > 0);
   assert.ok(s.board.columns.some((c) => c.terminal) && s.board.columns.some((c) => !c.terminal));
   assert.equal(s.jobs.length, 45);
-  assert.equal(s.people.length, 13);
+  assert.equal(s.people.length, 15);
   assert.ok(s.people[0].track && Array.isArray(s.people[0].steps));
   assert.equal(s.events.length, 9);
   assert.equal(s.streak.days.length, 28);
@@ -252,4 +252,31 @@ test('setup: with no career-ops folder the server starts and says what to set', 
     });
     assert.match(r.setup.reason, /doctor\.mjs/);
   } finally { await broken.close(); }
+});
+
+test('leads: state carries them, the pane has what came of it, and the lead\'s own follow-up is writable and undoable', async () => {
+  const s = (await req('GET', '/api/state')).json;
+  assert.equal(s.leads.length, 8);
+  assert.equal(s.leads.find((l) => l.id === 'c7').stage, 'new');
+  const d = (await req('GET', '/api/lead/c4')).json;
+  assert.equal(d.lead.events[0].id, 'E9');
+  assert.equal(d.steps.length, 3);
+  assert.deepEqual(d.closeReasons.slice(0, 2), ['Done', 'Not a fit']);
+  assert.equal((await req('GET', '/api/lead/c99')).status, 404);
+  const tick = await req('POST', '/api/lead/c4/step', { body: { step: 'write-the-application', done: true } });
+  assert.equal(tick.status, 200, tick.text);
+  assert.equal((await req('GET', '/api/lead/c4')).json.steps[1].done, true);
+  const back = await req('POST', '/api/undo', { body: { token: tick.json.undo } });
+  assert.equal(back.status, 200, back.text);
+  assert.equal((await req('GET', '/api/lead/c4')).json.steps[1].done, false, 'undo puts the mark back');
+  const date = await req('PATCH', '/api/lead/c4', { body: { next_date: '2026-11-30' } });
+  assert.equal(date.json.lead.next_date, '2026-11-30');
+  assert.equal((await req('PATCH', '/api/lead/c4', { body: { next_date: 'soon' } })).status, 400);
+  assert.equal((await req('POST', '/api/lead/c4/close', { body: { reason: 'Bored' } })).status, 400);
+  const closed = await req('POST', '/api/lead/c4/close', { body: { reason: 'Programme closed' } });
+  assert.equal(closed.status, 200, closed.text);
+  assert.equal((await req('GET', '/api/state')).json.leads.find((l) => l.id === 'c4').stage, 'handled');
+  assert.equal((await req('POST', '/api/lead/c4/reopen', { body: {} })).status, 200);
+  assert.equal((await req('GET', '/api/state')).json.leads.find((l) => l.id === 'c4').stage, 'open');
+  assert.equal((await req('GET', '/api/search?q=fallback')).json.groups[0].id, 'lead');
 });

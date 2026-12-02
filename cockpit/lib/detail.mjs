@@ -72,7 +72,7 @@ export function personDetail(ctx, id, today) {
   try { brief.text = readBriefText(ctx.dataRoot, p.brief); } catch (e) { brief.error = e.message; }
   const { steps, track, ...row } = p;
   return {
-    person: row, track: { ...track, timeline: undefined }, steps: planSteps(steps, marks, today).map((s) => ({ ...s, fileInfo: (s.files || []).map((f) => stepFile(ctx.dataRoot, f)) })), planText, draft, brief,
+    person: row, track: { ...track, timeline: undefined }, steps: planSteps(steps, marks, today, { replied: ['Replied', 'Conversation', 'Meeting'].includes(p.status) }).map((s) => ({ ...s, fileInfo: (s.files || []).map((f) => stepFile(ctx.dataRoot, f)) })), planText, draft, brief,
     also: alsoAtCompany(ctx, row.company, `person:${id}`),
     story: [...track.timeline].reverse(),
     linked: linkedTo(ctx, `person:${id}`, { people, events: readEvents(ctx), rows: readTracker(ctx).rows }),

@@ -11,6 +11,7 @@ const MATCH = {
   people: (r, id) => String(r.id) === String(id),
   events: (r, id) => String(r.id) === String(id),
   appnotes: (r, id) => appNoteMatches(r, id),
+  leads: (r, id) => String(r.item) === String(id),
 };
 
 /** Copy of the row `id` in `table` (people, events, appnotes), or null when it does not exist. */

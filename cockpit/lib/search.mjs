@@ -1,4 +1,4 @@
-// One search over applications, people and events, read at search time: no index and no
+// One search over applications, people, events and saved leads, read at search time: no index and no
 // model, so a result is never out of date. Every word of the query must be in a record; a
 // word found nowhere is treated as a misspelling and the nearest words the files do contain
 // are tried instead ("Fernlict" finds Fernlicht). Reads stay confined: reports only inside
@@ -6,10 +6,11 @@
 import fs from 'node:fs';
 import { readReport, readTracker } from './careerops-read.mjs';
 import { readEvents } from './events.mjs';
+import { LEAD_STAGES, leadTitle, readCaptureRows } from './leads.mjs';
 import { readPeople } from './people.mjs';
 import { readBriefText, readDraftText, readPlanText } from './store.mjs';
 
-export const SEARCH_GROUPS = [['job', 'Applications'], ['person', 'People'], ['event', 'Events']];
+export const SEARCH_GROUPS = [['job', 'Applications'], ['person', 'People'], ['event', 'Events'], ['lead', 'Leads']];
 
 const SPECIAL = { ß: 's', ı: 'i', ø: 'o', ł: 'l', æ: 'a', œ: 'o', đ: 'd', þ: 't', ð: 'd' };
 const foldChar = (c) => {
@@ -159,6 +160,10 @@ export function searchableRecords({ dataRoot }) {
   }
   for (const e of readEvents({ dataRoot })) {
     out.push({ kind: 'event', ref: e.id, title: e.name, sub: [e.type, e.city, e.date].filter(Boolean).join(' · '), status: e.status, score: e.score === '' ? null : Number(e.score), text: [e.venue, e.fee, e.entry, e.gives, e.score_why, e.notes, e.link].join('\n') });
+  }
+  for (const c of readCaptureRows({ dataRoot })) {
+    const status = { new: LEAD_STAGES.new, sent_back: LEAD_STAGES.sent_back }[c.status] || 'Processed';
+    out.push({ kind: 'lead', ref: c.id, title: leadTitle(c), sub: [c.kind, (c.saved_at || '').slice(0, 10), c.source].filter(Boolean).join(' · '), status, score: null, text: [c.note, c.text, c.verdict, c.next_step, c.result, c.link].join('\n') });
   }
   return indexRecords(out);
 }

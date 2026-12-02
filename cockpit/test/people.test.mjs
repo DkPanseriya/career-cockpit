@@ -160,24 +160,24 @@ test('mark sent, follow-up, new person with a plan, status change dated', () => 
   const ctx = { dataRoot: dir };
   const added = addPerson(ctx, { name: 'Ada Example', company: 'Nordkai Autonomy', link: 'https://linkedin.com/in/ada-example?utm_source=x' });
   assert.equal(added.what, 'added');
-  assert.equal(added.row.id, 'P14');
+  assert.equal(added.row.id, 'P16');
   assert.equal(added.row.status, 'Identified');
   assert.equal(addPerson(ctx, { name: 'Ada Example', link: 'https://www.linkedin.com/in/ada-example', role: 'Lead' }).what, 'kept');
-  const plan = savePlan(ctx, 'P14', PLAN, TODAY);
-  assert.equal(plan.plan, 'plans/P14.md');
+  const plan = savePlan(ctx, 'P16', PLAN, TODAY);
+  assert.equal(plan.plan, 'plans/P16.md');
   assert.equal(plan.steps.length, 3);
-  const sent = markSent(ctx, 'P14', TODAY);
+  const sent = markSent(ctx, 'P16', TODAY);
   assert.equal(sent.status, 'In process');
   assert.equal(sent.next_date, '2026-11-18');
-  const again = markSent(ctx, 'P14', TODAY);
+  const again = markSent(ctx, 'P16', TODAY);
   assert.match(again.notes, /2026-11-15: followed up/, 'mark sent on a live person is a follow-up');
-  followedUp(ctx, 'P14', TODAY);
-  const sends = readSends(dir).filter((s) => s.key.startsWith('person:P14'));
+  followedUp(ctx, 'P16', TODAY);
+  const sends = readSends(dir).filter((s) => s.key.startsWith('person:P16'));
   assert.deepEqual(sends.map((s) => s.type).sort(), ['followup', 'message'], 'one message; follow-ups on one day count once');
-  const up = updatePerson(ctx, 'P14', { status: 'Replied' }, TODAY);
+  const up = updatePerson(ctx, 'P16', { status: 'Replied' }, TODAY);
   assert.match(up.notes, /2026-11-15: status Replied/);
-  assert.throws(() => updatePerson(ctx, 'P14', { status: 'Ghosted' }, TODAY), /status must be/);
-  assert.equal(readRows(dir, 'people').length, 14);
+  assert.throws(() => updatePerson(ctx, 'P16', { status: 'Ghosted' }, TODAY), /status must be/);
+  assert.equal(readRows(dir, 'people').length, 16);
 });
 
 test('a ticked step of the user\'s own on someone contacted is one follow-up a day; on them, skipped and re-ticks count nothing', () => {
@@ -258,4 +258,20 @@ test('a misclick: tick, untick, tick the same day is one follow-up, and the unti
   markStep({ dataRoot: dir }, { plan, step, done: true }, TODAY);
   assert.equal(sends(), 1);
   assert.deepEqual(applyStepMark({ state: 'mine' }, { done: true }, TODAY), { done_at: TODAY, state: 'mine', due: '' });
+});
+
+test('addPerson: two people on one post are two rows; readers give them different ids; nothing else looks one up by link', () => {
+  const dir = demoFolder();
+  const ctx = { dataRoot: dir, projectRoot: dir };
+  const link = 'https://people.example.test/posts/two-hiring';
+  const a = addPerson(ctx, { name: 'Greta Sand', company: 'Quaybright Systems', link, item: 'c9' });
+  const b = addPerson(ctx, { name: 'Hans Sand', company: 'Quaybright Systems', link, item: 'c9' });
+  assert.equal(a.what, 'added');
+  assert.equal(b.what, 'added');
+  const rows = readPeople(ctx).filter((p) => p.link === link);
+  assert.deepEqual(rows.map((p) => p.name), ['Greta Sand', 'Hans Sand']);
+  assert.notEqual(rows[0].id, rows[1].id);
+  const marked = updatePerson(ctx, b.row.id, { status: 'Drafted' }, TODAY);
+  assert.equal(marked.name, 'Hans Sand');
+  assert.equal(readPeople(ctx).find((p) => p.id === a.row.id).status, 'Identified', 'the other person is untouched');
 });

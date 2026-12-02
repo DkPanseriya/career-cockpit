@@ -18,6 +18,31 @@
    ```
 
    Without the Cockpit, or when it answers with an error, skip this step.
-5. `capture done <id> --kind event --verdict "<what it is, when and where, and whether it is worth it for this user, given their note>" --next "<register by <date>, or skip>" --result "events.tsv"`. With the Cockpit, write `--result "events.tsv <event id>, score"` and put the score in the verdict ("scored 7 of 10: ...").
+5. **A programme or fellowship the user could apply to** (not a talk or a meetup to attend). The Cockpit counts as installed when `cockpit state --json` (or `node "${CLAUDE_PLUGIN_ROOT}/cockpit/bin/cockpit.mjs" state --json`) answers without an error and its `dataDir` is the same folder as the `dataDir` of `capture config --json`. Then write a short plan for the saved item itself (plan file in the scratchpad, any folder) and store it:
+
+   ```markdown
+   # <programme name>
+
+   ## Action plan
+
+   ### 1. Check eligibility and terms
+   - When: now
+   - Link: <organiser page>
+   One line on who may apply and what the programme gives, as the page states it ("Not stated." where it says nothing).
+
+   ### 2. Prepare the documents
+   - When: by <D Mon YYYY>
+   - Files: <what it asks for, e.g. CV; motivation letter; two references>
+
+   ### 3. Submit the application
+   - When: by <deadline as D Mon YYYY>
+   ```
+
+   ```bash
+   cockpit lead plan set <id> --file <plan.md>
+   ```
+
+   The deadline must be a real date from the organiser's page, written as a day in a `When` line; the Cockpit then shows it as the lead's day on Today. Use the deadline for step 3 and a date of your own, a week or two before, for step 2. The first step is the user's own when it says `now`. Never write the application itself. Without the Cockpit, or when it answers with an error, skip this step: the deadline and the documents go in `--next`.
+6. `capture done <id> --kind event --verdict "<what it is, when and where, and whether it is worth it for this user, given their note>" --next "<register by <date>, or skip>" --result "events.tsv"`. With the Cockpit, write `--result "events.tsv <event id>, score"` (and `, lead plan plans/<id>.md` when step 5 made one) and put the score in the verdict ("scored 7 of 10: ...").
 
 Never register, buy a ticket or RSVP. The user does that.

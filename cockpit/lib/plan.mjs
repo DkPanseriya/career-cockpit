@@ -133,6 +133,14 @@ export function applyStepMark(current, change, today) {
   return m.done_at || m.state || m.due ? m : null;
 }
 
+// A step that exists for the case of silence ("if no reply", "if he has not answered",
+// "without a reply") stops being needed once the person answered.
+const NO_REPLY = /\b(?:no|not|without|never)\b[^.;]{0,30}\b(?:repl|answer|respon)|\b\w+n't\b[^.;]{0,30}\b(?:repl|answer|respon)|\bunanswered\b/i;
+export const isNoReplyStep = (s) => NO_REPLY.test(`${s.when || ''} ${s.title || ''}`);
+
+/** N from a relative "day N" in a When line ("day 7, if no reply"), or 0. */
+export const dayOffset = (when) => { const m = /\bday\s+(\d{1,3})\b/i.exec(String(when || '')); return m ? Number(m[1]) : 0; };
+
 const optional = (s) => /\boptional\b/i.test(`${s.title} ${s.when || ''}`);
 
 /**
@@ -140,12 +148,14 @@ const optional = (s) => /\boptional\b/i.test(`${s.title} ${s.when || ''}`);
  * the next step is the first open one after the last passed step. An optional step is passed
  * over while a required one is open, unless the user took it up (marked it or gave it a day).
  * Whose move the next step is: the user's mark if any, else its When line.
+ * With `replied`, a step that is only for silence (isNoReplyStep) counts as passed, with no mark written.
  * Returns { total, done, skipped, next: { n, key, title, when, state, due, planned, mine } | null, log }.
  */
-export function planProgress(steps = [], marks = new Map(), today) {
+export function planProgress(steps = [], marks = new Map(), today, { replied = false } = {}) {
   if (!steps.length) return null;
   const mark = (s) => (marks.has(s.key) ? asMark(marks.get(s.key)) : null);
-  const passed = (s) => isDone(mark(s)) || isSkipped(mark(s));
+  const moot = (s) => replied && !isDone(mark(s)) && isNoReplyStep(s);
+  const passed = (s) => isDone(mark(s)) || isSkipped(mark(s)) || moot(s);
   const takenUp = (s) => { const m = mark(s); return !!m && (m.state === 'mine' || m.state === 'theirs' || !!m.due); };
   let last = -1;
   steps.forEach((s, i) => { if (passed(s)) last = i; });
@@ -155,7 +165,7 @@ export function planProgress(steps = [], marks = new Map(), today) {
   return {
     total: steps.length,
     done: steps.filter((x) => isDone(mark(x))).length,
-    skipped: steps.filter((x) => isSkipped(mark(x))).length,
+    skipped: steps.filter((x) => isSkipped(mark(x)) || moot(x)).length,
     next: s ? {
       n: s.n, key: s.key, title: s.title, when: s.when || '', state: sm?.state || '', due: sm?.due || '',
       planned: whenDay(s.when, today),
@@ -213,13 +223,14 @@ export function moveOf(status, progress, nextDate, today) {
  * { done, doneAt, skipped, state, due, mine, next }. `mine` is the user's mark if any, else
  * the When line; `next` marks the step planProgress chose.
  */
-export function planSteps(steps = [], marks = new Map(), today) {
-  const nextKey = planProgress(steps, marks, today)?.next?.key || '';
+export function planSteps(steps = [], marks = new Map(), today, { replied = false } = {}) {
+  const nextKey = planProgress(steps, marks, today, { replied })?.next?.key || '';
   return steps.map((s) => {
     const m = marks.has(s.key) ? asMark(marks.get(s.key)) : { done_at: '', state: '', due: '' };
     return {
       ...s,
       done: isDone(m), doneAt: isDone(m) ? String(m.done_at).slice(0, 10) : '', skipped: isSkipped(m),
+      moot: replied && !isDone(m) && !isSkipped(m) && isNoReplyStep(s),
       state: m.state === 'skipped' ? '' : m.state, due: m.due,
       mine: m.state === 'mine' ? true : m.state === 'theirs' ? false : stepIsMine(s.when, s.title),
       next: s.key === nextKey,

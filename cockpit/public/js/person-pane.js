@@ -34,15 +34,15 @@ function stepFiles(files) {
   }));
 }
 
-function stepRow(pid, s) {
+export function stepRow(pid, s, base = '/api/person') {
   const mark = (body, done) => async () => {
     if (done) justTicked = s.key;
-    const res = await write('POST', `/api/person/${encodeURIComponent(pid)}/step`, { step: s.key, ...body });
+    const res = await write('POST', `${base}/${encodeURIComponent(pid)}/step`, { step: s.key, ...body });
     const moved = res?.people?.some((p) => p.moved);
     if (res) undoToast(res, done && moved ? 'Started: moved to In process.' : done ? 'Step done.' : 'Step changed.', { sent: !!(done && moved) });
   };
-  const open = !s.done && !s.skipped;
-  const ctl = s.skipped
+  const open = !s.done && !s.skipped && !s.moot;
+  const ctl = s.moot ? el('div', { class: 'qctl' }, el('span', { class: 'mute' }, 'Not needed: they answered')) : s.skipped
     ? el('div', { class: 'qctl' }, el('span', { class: 'mute' }, 'Skipped'), el('button', { class: 'linkish', dataset: { focus: `back:${s.key}` }, onclick: mark({ state: '', due: '' }) }, 'Bring back'))
     : open ? el('div', { class: 'qctl' },
       el('div', { class: 'seg sm', role: 'group', 'aria-label': 'Whose move' },
@@ -54,10 +54,10 @@ function stepRow(pid, s) {
       el('button', { class: 'linkish', dataset: { focus: `skip:${s.key}` }, onclick: mark({ state: 'skipped' }) }, 'Skip'))
       : null;
   if (s.done && s.key === justTicked) setTimeout(() => { justTicked = ''; }, 0);
-  return el('li', { class: `qstep ${s.done ? 'done' : ''} ${s.skipped ? 'skipped' : ''} ${s.next ? 'next' : ''}` },
+  return el('li', { class: `qstep ${s.done ? 'done' : ''} ${s.skipped || s.moot ? 'skipped' : ''} ${s.next ? 'next' : ''}` },
     el('button', {
       class: 'tick', 'aria-pressed': String(s.done), 'aria-label': s.done ? `Mark step ${s.n} not done` : `Mark step ${s.n} done`,
-      title: s.done ? 'Mark not done' : 'Mark done', disabled: s.skipped, dataset: { focus: `tick:${s.key}` }, onclick: mark({ done: !s.done }, !s.done),
+      title: s.done ? 'Mark not done' : 'Mark done', disabled: s.skipped || s.moot, dataset: { focus: `tick:${s.key}` }, onclick: mark({ done: !s.done }, !s.done),
     }, s.done ? icon('check', s.key === justTicked ? 'draw' : '') : null),
     el('div', { class: 'qbody' },
       el('div', { class: 'qtitle' }, el('span', { class: 'qt' }, `${s.n}. ${s.title}`), s.when && !s.done ? el('span', { class: 'mute' }, s.when) : null,

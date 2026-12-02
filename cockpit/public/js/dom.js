@@ -60,7 +60,7 @@ export function scoreChip(score, scale = 5) {
 /** A neutral pill; `tone` 'bad' only for something blocked or overdue. */
 export const pill = (text, tone = '') => (text ? el('span', { class: `pill ${tone}` }, text) : null);
 
-export const KIND_LABEL = { job: 'Application', person: 'Person', event: 'Event' };
+export const KIND_LABEL = { job: 'Application', person: 'Person', event: 'Event', lead: 'Lead' };
 export const kindTag = (kind) => el('span', { class: `kind k-${kind}` }, KIND_LABEL[kind] || kind);
 
 /** A day as it reads next to today. Overdue is marked only where the day is due (opts.due, default true). */

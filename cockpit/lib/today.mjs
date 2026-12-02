@@ -114,6 +114,13 @@ function personItem(p, today) {
   return item('person', p.id, 'back', '', '', '', 'Found, nothing drafted yet', base);
 }
 
+// A lead's own plan step or follow-up date (lib/leads.mjs ownInfo): only leads whose people do not
+// carry the same plan, so nothing is listed twice.
+function leadItem(l) {
+  const it = l.own.item;
+  return item('lead', l.id, it.zone, it.group, it.verb, it.day, it.why, { title: l.title, status: l.stageLabel, acts: it.acts, stepKey: it.stepKey });
+}
+
 function eventItem(e, today) {
   const base = { title: e.name, status: e.status, score: eventScore(e), city: e.city || '', type: e.type || '', date: e.date || '' };
   const standing = eventStanding(e, today);
@@ -136,8 +143,9 @@ const byDay = (a, b) => String(a.day || '9999').localeCompare(String(b.day || '9
  * `since` ('applied', 'contacted') says the day is when that happened, not a day anything is
  * due: it is never shown as overdue.
  */
-export function todayModel({ jobs = [], people = [], events = [], states, today, threshold = APPLY_THRESHOLD }) {
+export function todayModel({ jobs = [], people = [], events = [], leads = [], states, today, threshold = APPLY_THRESHOLD }) {
   const all = [
+    ...leads.filter((l) => l.own?.item).map((l) => leadItem(l)),
     ...jobs.map((j) => jobItem(j, states, today, threshold)),
     ...people.map((p) => personItem(p, today)),
     ...events.map((e) => eventItem(e, today)),

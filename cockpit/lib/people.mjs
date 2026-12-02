@@ -9,7 +9,7 @@
 // Nothing is ever closed by the clock: a month of silence only asks the user.
 import { addRecord } from '../../capture/lib/records.mjs';
 import { addDays, daysBetween, isDay } from './dates.mjs';
-import { applyStepMark, IN_PROCESS, leadDay, moveOf, parseActionPlan, planProgress, stepIsMine, TALKING } from './plan.mjs';
+import { applyStepMark, dayOffset, IN_PROCESS, leadDay, moveOf, parseActionPlan, planProgress, stepIsMine, TALKING } from './plan.mjs';
 import { addDatedNote, checkBriefPath, checkPlanPath, cockpitDir, draftFile, datedNotes, planPathFor, readPlanText, readRows, updateRows, writePlanText } from './store.mjs';
 import { logSend, readSends, removeSend } from './sends.mjs';
 
@@ -49,10 +49,20 @@ export function readPlan({ dataRoot }, rel) {
  * plan, due, move, quiet, flag } where flag is null, { kind: 'leftout', text } (two follow-ups,
  * no reply) or { kind: 'nodate', text } (live, nothing planned).
  */
+/** The day the person answered, read from the dated notes ("status Replied", "replied: ..."), or ''. */
+export function replyDay(notes) {
+  const hit = datedNotes(notes).filter((n) => /^(replied\b|status (Replied|Conversation|Meeting)\b)/i.test(n.text)).pop();
+  return hit ? hit.date : '';
+}
+
 export function personTrack(person, { sends = [], steps = [], marks = new Map(), today }) {
   const status = statusOf(person);
-  const plan = planProgress(steps, marks, today);
+  const replied = TALKING.includes(status);
+  const plan = planProgress(steps, marks, today, { replied });
   const notes = datedNotes(person.notes);
+  // A follow-up date older than the reply was for the silence: once they answered it calls nothing due.
+  const rd = replied ? replyDay(person.notes) : '';
+  const nextDate = rd && person.next_date && person.next_date < rd ? '' : person.next_date;
   const followups = notes.filter((n) => /^followed up/i.test(n.text)).length;
   const label = { message: 'Sent', followup: 'Followed up' };
   const mine = sends.filter((s) => s.key === `person:${person.id}` || s.key.startsWith(`person:${person.id}:`));
@@ -66,7 +76,7 @@ export function personTrack(person, { sends = [], steps = [], marks = new Map(),
     .sort((a, b) => a.date.localeCompare(b.date));
   const lastTouch = timeline.filter((e) => e.label !== 'Found').pop()?.date || '';
   const live = LIVE.includes(status);
-  const due = live ? leadDay(plan, person.next_date, today) : person.next_date || '';
+  const due = live ? leadDay(plan, nextDate, today) : person.next_date || '';
   const planned = !!due && due > today;
   const touch = lastTouch || person.added;
   const stepMine = !!plan?.next?.mine;
@@ -79,7 +89,7 @@ export function personTrack(person, { sends = [], steps = [], marks = new Map(),
     else if (!due && !stepMine) flag = { kind: 'nodate', text: lastTouch ? `Nothing planned since ${lastTouch}` : 'Nothing planned' };
     else if (status === 'Meeting' && passed) flag = { kind: 'nodate', text: `Meeting date ${due} has passed, nothing planned` };
   }
-  return { timeline, followups, lastTouch, plan, due, move: moveOf(status, plan, person.next_date, today), quiet, flag };
+  return { timeline, followups, lastTouch, plan, due, move: moveOf(status, plan, nextDate, today), quiet, flag };
 }
 
 /** Every person with `track` and `steps` attached (what Today and the people view need). */
@@ -149,9 +159,11 @@ export function markSent({ dataRoot }, id, today) {
   const row = readPeople({ dataRoot }).find((r) => r.id === id);
   if (!row) throw Object.assign(new Error(`No person ${id}`), { code: 'not-found' });
   if (!NOT_STARTED.includes(row.status)) return followedUp({ dataRoot }, id, today);
+  // A plan whose second step says "day 7, if no reply" sets the first follow-up at that day.
+  const afterSent = firstFollowUpDays(dataRoot, row);
   const after = change(dataRoot, id, (r) => {
     r.status = IN_PROCESS;
-    r.next_date = r.next_date && r.next_date > today ? r.next_date : addDays(today, FIRST_FOLLOW_UP_DAYS);
+    r.next_date = r.next_date && r.next_date > today ? r.next_date : addDays(today, afterSent ?? FIRST_FOLLOW_UP_DAYS);
     r.notes = addDatedNote(r.notes, today, 'sent');
     r.updated = today;
   });
@@ -178,6 +190,16 @@ export function followedUp({ dataRoot }, id, today) {
   });
   logSend(dataRoot, { date: today, type: 'followup', kind: 'person', key: `person:${id}:${today}`, label: label(after) });
   return after;
+}
+
+/** Days to the first follow-up that the step after the first open one names ("day N"), or null. */
+function firstFollowUpDays(dataRoot, person) {
+  if (!person.plan) return null;
+  let steps = [];
+  try { steps = readPlan({ dataRoot }, person.plan); } catch { return null; }
+  const marks = readStepMarks({ dataRoot }).get(person.plan) || new Map();
+  const open = steps.filter((s) => !(marks.get(s.key)?.done_at || marks.get(s.key)?.state === 'skipped'));
+  return dayOffset(open[1]?.when) || null;
 }
 
 /** Write a person's plan file (plans/<id>.md unless they have one) and point the row at it. */
@@ -231,7 +253,7 @@ export function markStep({ dataRoot }, { plan, step, ...chg }, today) {
     if (chg.done === true && NOT_STARTED.includes(p.status)) {
       after = change(dataRoot, p.id, (r) => {
         r.status = IN_PROCESS;
-        r.next_date = nextDue || (r.next_date && r.next_date > today ? r.next_date : addDays(today, FIRST_FOLLOW_UP_DAYS));
+        r.next_date = nextDue || (r.next_date && r.next_date > today ? r.next_date : addDays(today, dayOffset(planProgress(steps, marks, today)?.next?.when) || FIRST_FOLLOW_UP_DAYS));
         r.notes = addDatedNote(r.notes, today, `started (${target.title})`);
         r.updated = today;
       });

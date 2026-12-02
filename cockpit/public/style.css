@@ -199,6 +199,7 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overf
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
 .dot.ok { background: var(--go); }
 .dot.bad { background: var(--bad); }
+.dot.warn { background: var(--ink-3); outline: 2px solid var(--line); }
 .moment { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; background: var(--go-soft); color: var(--ink); border: 1px solid color-mix(in oklab, var(--go) 50%, transparent); border-radius: var(--r-md); padding: 10px 14px; animation: drop 0.25s var(--ease); transition: opacity 0.3s var(--ease); }
 .moment b { color: var(--go-text); }
 .moment.out { opacity: 0; }

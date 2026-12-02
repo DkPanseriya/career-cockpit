@@ -34,7 +34,7 @@ function careerOpsFolder() {
   return { folder: '', from: '' };
 }
 
-const line = (name, part) => `${part.ok ? 'ok  ' : 'FAIL'} ${name}: ${part.why}`;
+const line = (name, part) => `${part.warn ? 'warn' : part.ok ? 'ok  ' : 'FAIL'} ${name}: ${part.why}`;
 
 async function start() {
   const { folder, from } = careerOpsFolder();

@@ -13,10 +13,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { COLUMNS as CAPTURE_COLUMNS } from '../../capture/lib/captures.mjs';
 import { writeTable } from '../../capture/lib/tsv.mjs';
+import { TABLES } from '../../capture/lib/records.mjs';
 import { addDays } from '../lib/dates.mjs';
 import { parseStatusLog, parseTracker } from '../lib/careerops-read.mjs';
 import { JOB_LINKS } from '../lib/careerops-write.mjs';
-import { STATES_YAML, JOBS, LEDGER, PEOPLE, EVENTS, LINKS, PLANS, REPORTS, FILLER, JONAS_POST, SENDS_PER_DAY, BRIEFS, DRAFTS } from './demo-data.mjs';
+import { STATES_YAML, JOBS, LEDGER, PEOPLE, EVENTS, LINKS, PLANS, REPORTS, FILLER, JONAS_POST, SENDS_PER_DAY, BRIEFS, DRAFTS, CAPTURES, COMPANIES_SEEN, LEAD_PLANS } from './demo-data.mjs';
 import { FILES, SNAPSHOT_FILE, writeBrief } from '../lib/store.mjs';
 import { reconcileApplications } from '../lib/sends.mjs';
 import { parseListOfMaps } from '../lib/yaml-lite.mjs';
@@ -101,6 +102,12 @@ export function writeDemo(folder, today, { force = false } = {}) {
   const steps = Object.entries(PLANS).flatMap(([id, plan]) => plan.marks.map((m) => ({
     plan: `plans/${id}.md`, step: m.step, done_at: m.done === undefined ? '' : D(m.done), state: m.state || '', due: m.due === undefined ? '' : dayOf(m.due),
   })));
+  // A saved item's own plan (no person): plans/<item>.md, its marks, and its row in leads.tsv.
+  for (const [item, lp] of Object.entries(LEAD_PLANS)) {
+    write(path.join(cockpit, 'plans', `${item}.md`), lp.text({ D, F }));
+    steps.push(...lp.marks.map((m) => ({ plan: `plans/${item}.md`, step: m.step, done_at: m.done === undefined ? '' : D(m.done), state: m.state || '', due: m.due === undefined ? '' : dayOf(m.due) })));
+  }
+  writeTable(path.join(cockpit, FILES.leads.file), FILES.leads.columns, Object.entries(LEAD_PLANS).map(([item, lp]) => ({ item, plan: `plans/${item}.md`, next_date: '', status: lp.row.status, notes: lp.row.notes.map(([n, t]) => `${D(n)}: ${t}`).join(' | '), updated: today })));
   writeTable(path.join(cockpit, FILES.steps.file), FILES.steps.columns, steps);
   const events = EVENTS.map((e, i) => ({
     ...e, id: `E${i + 1}`, date: dayOf(e.date), notes: (e.notes || []).map(([n, t]) => `${D(n)}: ${t}`).join(' | '), score: e.score === '' ? '' : String(e.score), end_date: e.end_date ? dayOf(e.end_date) : '', deadline: e.deadline ? dayOf(e.deadline) : '', added: D(e.added), updated: today,
@@ -109,13 +116,17 @@ export function writeDemo(folder, today, { force = false } = {}) {
   writeTable(path.join(cockpit, FILES.links.file), FILES.links.columns, LINKS.map(([from, to, note]) => ({ from, to, note, added: D(4) })));
   // A rewrite starts with no kept posting links: one left from a trial would point at a row the demo does not have.
   fs.rmSync(path.join(cockpit, JOB_LINKS.file), { force: true });
+  const iso = (n, h = '08:00:00') => `${D(n)}T${h}.000Z`;
+  const more = CAPTURES.map((c, i) => ({ queue: 'folder', remote_id: `share-${String(i + 2).padStart(4, '0')}`, written_back: c.status === 'new' ? '' : 'yes', sent_to: '', also: '', ...c, saved_at: iso(c.day), updated_at: iso(c.day, '19:10:00') }));
+  more.forEach((c) => { delete c.day; });
+  writeTable(path.join(cockpit, TABLES.companies.file), TABLES.companies.columns, COMPANIES_SEEN.map((c) => ({ ...c, added: D(c.added) })));
   writeTable(path.join(cockpit, 'captures.tsv'), CAPTURE_COLUMNS, [{
     id: 'c1', saved_at: `${D(4)}T07:42:10.000Z`, source: 'phone', link: JONAS_POST,
     text: 'Fernlicht Robotics is hiring a Perception Engineer in Munich. Detection and tracking for our warehouse robots, camera first, radar next. Small team, real hardware. Message me if this is you.',
     note: 'my stack, and he posted it himself', status: 'processed', kind: 'person', verdict: 'Strong match: Munich, camera perception on embedded hardware, hiring manager posting himself.',
     next_step: 'Connection note to Jonas, then apply', result: 'people.tsv P1; career-ops evaluated the job as #5', queue: 'folder', remote_id: 'share-0412', also: '',
     written_back: 'yes', sent_to: `career-ops inbox ${D(4)}`, updated_at: `${D(4)}T19:10:00.000Z`,
-  }]);
+  }, ...more]);
 
   // ---- sends: applications exactly as the cockpit would count them, then messages and follow-ups
   const rows = parseTracker(fs.readFileSync(tracker, 'utf8'), tracker).rows;

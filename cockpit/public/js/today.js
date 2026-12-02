@@ -10,6 +10,8 @@ import { addDays, daysBetween, plural, prettyDates, shortDate } from './text.js'
 import { openPane, openForm } from './pane.js';
 import { openAppliedForm } from './forms.js';
 import { sendsPanel } from './strip.js';
+import { toProcess } from './leads.js';
+import { PROCESS_HINT } from './lead-text.js';
 
 export const GROUP_LABEL = {
   answers: 'Answers', deadlines: 'Deadlines', apply: 'Apply', second: 'Worth a second look', steps: 'Next steps',
@@ -84,6 +86,7 @@ function metaFor(i, today) {
       link ? meta(link.kind, link.name, 'lk') : null,
     ];
   }
+  if (i.kind === 'lead') return [meta('lead', i.status)];
   if (i.kind === 'person') return [meta('job', i.role), meta('clock', i.status)];
   return [meta('pin', i.city), meta('event', [i.type, i.date ? shortDate(i.date, today) : ''].filter(Boolean).join(', '))];
 }
@@ -100,7 +103,7 @@ export function taskRow(i, today) {
   const on = S.pane && S.pane.kind === i.kind && String(S.pane.id) === String(i.ref);
   const mark = i.kind === 'person' && i.name
     ? el('span', { class: 'kico av', title: 'Person' }, initials(i.name))
-    : el('span', { class: 'kico', title: { job: 'Application', event: 'Event' }[i.kind] }, icon(i.kind));
+    : el('span', { class: 'kico', title: { job: 'Application', event: 'Event', lead: 'Saved lead' }[i.kind] }, icon(i.kind));
   const key = `${i.kind}:${i.ref}`;
   const acts = i.zone === 'do' && i.acts?.length ? el('span', { class: 'tacts' },
     i.acts.map((a) => { const [label, pri, tip] = ACT[a] || [a, false, '']; return el('button', { class: `ib sm ${pri ? 'pri' : ''}`, type: 'button', title: tip, dataset: { act: a }, onclick: (e) => { e.stopPropagation(); e.currentTarget.disabled = true; runAct(i, a); } }, label); }),
@@ -113,7 +116,7 @@ export function taskRow(i, today) {
   mark,
   el('span', { class: 'verb' }, i.verb || i.status || ''),
   el('span', { class: 'what' }, el('span', { class: 't one' }, titleFor(i)), el('span', { class: 's' }, prettyDates(i.why, today))),
-  i.kind === 'person' ? el('span', { class: 'sc-gap' }) : scoreChip(i.score, scale),
+  i.kind === 'person' || i.kind === 'lead' ? el('span', { class: 'sc-gap' }) : scoreChip(i.score, scale),
   i.day ? dayCell(i.day, today, { due: i.zone === 'do' && !i.since, prefix: i.since || '' }) : el('span', { class: 'due mute' }, ''),
   el('span', { class: 'r2' }, el('span', { class: 'meta' }, metaFor(i, today)), acts));
 }
@@ -227,7 +230,12 @@ export function renderToday(view) {
   const visible = zone.items.filter((i) => !snoozed(`${i.kind}:${i.ref}`, d.today));
   const snoozeLine = hidden.length ? el('p', { class: 'snoozed' }, icon('clock'), el('span', {}, `${plural(hidden.length, 'row')} snoozed, out of sight until later. `),
     el('button', { class: 'linkish', type: 'button', onclick: () => { for (const i of hidden) delete S.later[`${i.kind}:${i.ref}`]; saveMem(); hooksRender(); } }, 'Bring them back')) : null;
-  if (!visible.length) { main.append(empty(EMPTY[zone.id](d)), snoozeLine); return; }
+  // Saved items nobody processed yet are not rows (their people and events are already here once
+  // they are processed): one line, with how to process them.
+  const waiting = zone.id === 'do' ? toProcess(d) : 0;
+  const processLine = waiting ? el('p', { class: 'snoozed processline' }, icon('lead'), el('span', {}, `${plural(waiting, 'saved lead')} to process: ${PROCESS_HINT}. `), el('a', { href: '#leads' }, 'Open Leads')) : null;
+  if (processLine) main.append(processLine);
+  if (!visible.length) { main.append(processLine ? el('span') : empty(EMPTY[zone.id](d)), snoozeLine); return; }
   if (zone.id !== 'do') { main.append(el('div', { class: 'tasks' }, visible.map((i) => taskRow(i, d.today))), snoozeLine); return; }
   for (const g of d.doOrder) {
     const items = visible.filter((i) => i.group === g);

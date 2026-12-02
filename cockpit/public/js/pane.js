@@ -6,6 +6,7 @@ import { daysBetween, renderMarkdown, shortDate } from './text.js';
 import { moveJob } from './actions.js';
 import { personPane } from './person-pane.js';
 import { eventPane } from './event-pane.js';
+import { leadPane } from './lead-pane.js';
 
 let opener = null;
 let token = 0;
@@ -145,7 +146,7 @@ function markTerms(root, terms) {
 async function load({ onlyIfChanged = false } = {}) {
   const me = ++token;
   const { kind, id } = S.pane;
-  const url = { job: `/api/job/${id}`, person: `/api/person/${encodeURIComponent(id)}`, event: `/api/event/${encodeURIComponent(id)}` }[kind];
+  const url = { job: `/api/job/${id}`, person: `/api/person/${encodeURIComponent(id)}`, event: `/api/event/${encodeURIComponent(id)}`, lead: `/api/lead/${encodeURIComponent(id)}` }[kind];
   let d;
   try { d = await api('GET', url); } catch (e) {
     if (me !== token) return;
@@ -157,7 +158,7 @@ async function load({ onlyIfChanged = false } = {}) {
   const sig = `${kind}:${id}:${JSON.stringify(d)}`;
   if (onlyIfChanged && sig === lastSig) return;
   lastSig = sig;
-  frame(kind === 'job' ? jobPane(d) : kind === 'person' ? personPane(d) : eventPane(d));
+  frame(kind === 'job' ? jobPane(d) : kind === 'person' ? personPane(d) : kind === 'lead' ? leadPane(d) : eventPane(d));
   if (highlight.length) { const t = highlight; highlight = []; markTerms($('#paneBody'), t); }
 }
 

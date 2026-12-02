@@ -4,7 +4,7 @@
 // set-status.mjs --undo for a status, the rows as they were for the cockpit's files).
 import { api, toast } from './dom.js';
 import { S, refresh } from './state.js';
-import { shortDate } from './text.js';
+import { addDays, shortDate } from './text.js';
 
 const sentLine = () => (S.data?.streak ? ` ${S.data.streak.today} of ${S.data.streak.target} sent today.` : '');
 
@@ -73,6 +73,8 @@ export const ACT = {
   sent: ['Mark sent', true, 'The first message went out: In process, follow-up in 3 days'],
   park: ['Park', true, 'Closed, never sent: nothing counts as contacted'],
   keep: ['Keep', false, 'Keep the draft; ask again in 30 days'],
+  'lead-step-done': ['Step done', true, 'Tick the step of the lead\'s own plan'],
+  'lead-followed': ['Followed up', true, 'A dated note; next follow-up in a week'],
   registered: ['Registered', true, 'Set status Registered'],
   'not-this': ['Not this one', false, 'Set status Skipped'],
 };
@@ -97,6 +99,11 @@ export function runAct(i, a) {
     if (a === 'step-done') return call('POST', `/api/person/${id}/step`, { step: i.stepKey, done: true }, `${who}: step done.`, { sent: true });
     if (a === 'close-noreply') return call('POST', `/api/person/${id}/close`, { reason: 'No reply' }, `${who}: closed, no reply.`);
     if (DECIDE_MSG[a]) return call('POST', `/api/person/${id}/decide`, { what: a }, `${who}: ${DECIDE_MSG[a]}.`);
+  }
+  if (i.kind === 'lead') {
+    const id = encodeURIComponent(i.ref);
+    if (a === 'lead-step-done') return call('POST', `/api/lead/${id}/step`, { step: i.stepKey, done: true }, `${who}: step done.`);
+    if (a === 'lead-followed') return call('PATCH', `/api/lead/${id}`, { next_date: addDays(S.data.today, 7), note: 'followed up' }, `${who}: follow-up noted, next in a week.`);
   }
   if (i.kind === 'event') {
     const id = encodeURIComponent(i.ref);

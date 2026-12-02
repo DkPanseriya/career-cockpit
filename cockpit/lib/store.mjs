@@ -5,7 +5,7 @@
 // lock folders end in ".lock" so career-ops' backup leaves them out. Contract: DATA.md.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ensureIds, fallbackId, TABLES } from '../../capture/lib/records.mjs';
+import { ensureIds, TABLES } from '../../capture/lib/records.mjs';
 import { readTable, updateTable, withLock, writeFileAtomic } from '../../capture/lib/tsv.mjs';
 
 export const cockpitDir = (dataRoot) => path.join(dataRoot, 'data', 'cockpit');
@@ -13,6 +13,9 @@ export const cockpitDir = (dataRoot) => path.join(dataRoot, 'data', 'cockpit');
 export const FILES = {
   people: { file: TABLES.people.file, columns: TABLES.people.columns },
   events: { file: TABLES.events.file, columns: TABLES.events.columns },
+  companies: { file: TABLES.companies.file, columns: TABLES.companies.columns },
+  // A saved item's own plan, next date and close (lib/leads.mjs), keyed by capture item.
+  leads: { file: 'leads.tsv', columns: ['item', 'plan', 'next_date', 'status', 'notes', 'updated'] },
   steps: { file: 'steps.tsv', columns: ['plan', 'step', 'done_at', 'state', 'due'] },
   sends: { file: 'sends.tsv', columns: ['id', 'date', 'type', 'kind', 'key', 'label', 'source'] },
   links: { file: 'links.tsv', columns: ['from', 'to', 'note', 'added'] },
@@ -29,7 +32,7 @@ export const fileOf = (dataRoot, name) => path.join(cockpitDir(dataRoot), FILES[
 /** Rows of one of our tables. people and events rows always carry an id (see records.mjs fallbackId). */
 export function readRows(dataRoot, name) {
   const rows = readTable(fileOf(dataRoot, name), FILES[name].columns);
-  if (name === 'people' || name === 'events') for (const r of rows) if (!r.id) r.id = fallbackId(name, r);
+  if (name === 'people' || name === 'events') ensureIds(name, rows);
   return rows;
 }
 

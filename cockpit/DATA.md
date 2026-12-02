@@ -11,7 +11,7 @@ career-ops' own files (`data/applications.md`, `data/status-log.tsv`, `data/foll
 - Every write takes the file's lock (a folder `<file>.lock` next to it) and replaces the file atomically (write a temporary file, then rename). Use `capture/lib/tsv.mjs` (`updateTable`, `withLock`); never append with a plain write.
 - Dates are `YYYY-MM-DD`, in the user's local time.
 - Dated notes: `YYYY-MM-DD: text`, several joined by ` | ` in one cell.
-- Writers: **capture** (the `capture row` command and `/cockpit:capture`), **cockpit** (the dashboard), **skills** (Claude Code skills such as `/cockpit:lead` and `/cockpit:events`, which write through the `cockpit` command line, never by editing the files: `cockpit person ...`, `cockpit plan set`, `cockpit step`, `cockpit event ...`, `cockpit link`; `node bin/cockpit.mjs` with no arguments lists them).
+- Writers: **capture** (the `capture row` command and `/cockpit:capture`), **cockpit** (the dashboard), **skills** (Claude Code skills such as `/cockpit:lead` and `/cockpit:events`, which write through the `cockpit` command line, never by editing the files: `cockpit person ...`, `cockpit plan set`, `cockpit step`, `cockpit event ...`, `cockpit lead ...`, `cockpit link`; `node bin/cockpit.mjs` with no arguments lists them).
 
 ## people.tsv
 
@@ -20,7 +20,7 @@ A person worth a message: a hiring manager, a recruiter, someone who posted a ro
 | Column | Meaning | Values |
 |---|---|---|
 | name, role, company | who | text |
-| link | profile or post | URL, tracking parameters removed; with name+company, the row's identity |
+| link | profile or post | URL, tracking parameters removed. A row is found again by its link, or by name+company when it has none. Two people named on one post share its link: they are told apart by name (the same link with another name is another row; a row with no name still merges), and each reads as its own id |
 | why | why this person | one line |
 | next_step | the next thing to do, in words | one line |
 | next_date | the follow-up date | date or empty |
@@ -93,6 +93,15 @@ The grammar, line by line:
 - **Optional steps.** A step with "optional" in its title or When line is passed over while a required step is open, unless the user marks it or gives it a day.
 - **Marks** (done, skipped, mine, on them, a day) are not written in the plan; they live in `steps.tsv` (below).
 
+### A lead's own plan
+
+A saved item with no person to carry a plan (a fellowship, a programme with a deadline, a bare company, a PhD opening) gets a plan of its own: the same file grammar, stored as `plans/<item>.md` (`plans/c4.md`) and pointed at from `leads.tsv`. Its marks are rows of `steps.tsv` keyed by that plan file and the step's slug, exactly like a person's. A deadline is a step with a dated When line (`When: by 15 Jan 2027`): the first date the line names is the step's day, shown on Today. A tick moves nobody; a lead has no status. Store it with `cockpit lead plan set <item> --file <markdown>`.
+
+Two rules about plans, for people and leads alike:
+
+- **A step that exists for silence is passed once they answered.** After a person is `Replied`, `Conversation` or `Meeting`, a step whose When or title says `if no reply`, `if he has not answered`, `without a reply` and the like is treated as skipped: it is not the next step. No mark is written, so it comes back if the person goes back to `In process`. A follow-up date set before the day of their reply (the dated note `replied...` or `status Replied`) calls nothing due either.
+- **The first follow-up day follows the plan.** On the first tick or "mark sent" the follow-up date is three days out, unless the next step's When line carries a relative `day N` (`day 7, if no reply`): then it is N days after that tick or the sent day.
+
 ## briefs/<company-slug>.md
 
 A short brief on a company, written by a skill when a hiring post or a company is processed: what it builds, where, how big, what stage, anything recent, and the people there worth a message. Taken only from the company's own site and the post; every fact names the page it was read on, and a part the site does not cover reads "Not stated.". Store it with `cockpit brief set --company <name> --file <file.md>` (the slug is the company name in lower case, every run of other characters a hyphen), and name it on each person at that company: `cockpit person update <id> --brief briefs/<slug>.md`. A path outside `briefs/` is refused. The person pane shows it beside the draft.
@@ -125,7 +134,7 @@ An event worth attending or applying to. The first ten columns are capture's.
 | date | start date | date |
 | city | city | text |
 | fee | entry fee | text (`free`, `EUR 90`) |
-| entry | entry restriction | `open`, `registration`, `application`, `invite only`, `students only`, `sold out` |
+| entry | entry restriction | `open`, `registration`, `application`, `invite only`, `students only`, `sold out`; any other value is refused by `capture row events` and `cockpit event` ("entry must be one of ..."), lower case is stored |
 | deadline | registration deadline | date or empty |
 | link | organiser's page | URL; with name+date, the row's identity |
 | verified | where the facts come from | `verified` (checked at the organiser's page) or `unverified: <source>` |
@@ -163,6 +172,21 @@ Applications are reconciled on every load: a tracker row counts once when the st
 ## tracker-snapshot.json
 
 `{ "rows": { "<tracker row>": "<status>" }, "at": "<date>" }`: the tracker's statuses at the last reconcile, so a status reached without a status-log line (an imported row) is still seen once. Written only by the cockpit.
+
+## leads.tsv
+
+A saved item's own follow-up. Written only by the cockpit (the page and `cockpit lead ...`), keyed by the capture item. One row per item that has a plan, a next date, a note or a close.
+
+| Column | Values |
+|---|---|
+| item | the capture item, `c<n>` |
+| plan | `plans/<item>.md` or empty |
+| next_date | the day to look again, or empty (a closed lead has none) |
+| status | `open`, `closed`, or empty (reads as open) |
+| notes | dated notes: `next date <D>`, `closed: <reason>`, `reopened`, free text |
+| updated | last change |
+
+Close reasons: `Done`, `Not a fit`, `Deadline passed`, `Programme closed`, `Became an application`, `Other`. A lead closed here is Handled whatever its people and events say; reopening puts it back to Open. Today lists a lead's own plan step or `next_date` (Next step, Follow up) only when no person of that lead carries the same plan, so nothing is listed twice; a closed lead has no row on Today.
 
 ## links.tsv
 
@@ -203,4 +227,21 @@ The posting link of an application added through the cockpit when the tracker ha
 
 ## Files capture owns
 
-`captures.tsv` and `companies-seen.tsv` are described in `capture/README.md`. The cockpit reads `captures.tsv` and does not write it.
+`captures.tsv` and `companies-seen.tsv` are described in `capture/README.md`. The cockpit reads `captures.tsv` (the Leads section, below) and never writes it. `companies-seen.tsv` rows (`name`, `link`, `line`, `item`, `added`) are read for what came of a lead.
+
+## Leads
+
+A lead is a saved item (a row of `captures.tsv`) joined to what came of it: the people, events and companies-seen rows whose `item` is its id; the briefs and drafts those people name; and the career-ops tracker row when a job link was handed over. The job is found by its link (the capture's link against the tracker's URL column and `job-links.tsv`), by the `result` naming it (`as #5`), or by a person of the lead linked to it in `links.tsv`; a link handed to career-ops with no row yet reads "sent to career-ops' inbox". The page shows leads in the Leads section; the Cockpit never writes `captures.tsv`.
+
+The **stage** is derived on every read, never stored:
+
+| Stage | When |
+|---|---|
+| Not looked at | the item is `new` |
+| Sent back | the user sent it back (`sent_back`) |
+| Open | processed, and something it produced is live: a person not `Dormant`, `Closed` or `Skipped`; an event not over, `Archived` or `Skipped`; a tracker job not in a terminal state; a job link waiting in career-ops' inbox; or the lead's own plan step or next date (`leads.tsv`) |
+| Handled | processed, and everything it produced has ended, or the user closed the lead in `leads.tsv` |
+| Nothing kept | processed, and nothing was written from it |
+
+A lead's **next move** is the earliest day among what is the user's own move (a person's or lead's next step, an event's registration deadline, then its date), else among everything live. Its zone: Do now when the stage is Not looked at or Sent back (verb Process: say "process my inbox" in Claude Code), or when any person, event, job or plan step of the lead is on Today's Do now list; Waiting when it is open and nothing is the user's move; Archive for Handled and Nothing kept. Today shows one line when items wait to be processed, and otherwise lists no lead: its people and events are already there.
+

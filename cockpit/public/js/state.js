@@ -4,9 +4,10 @@ import { api, toast } from './dom.js';
 export const S = {
   data: null,        // GET /api/state
   health: null,      // GET /api/health
-  sec: 'today',      // today | board | people | events
+  sec: 'today',      // today | leads | board | people | events
   zone: 'do',        // Today's zone tab
   peopleView: '',    // a key of PEOPLE_VIEWS
+  leadsView: '',     // a key of LEAD_VIEWS (leads.js)
   eventsView: '',
   eventsMode: 'list',
   month: '',         // YYYY-MM on the calendar
@@ -27,7 +28,7 @@ export const S = {
 // Per browser and nothing more: the views, the calendar month, the pane's file and the
 // snoozes survive a reload. Storage may be refused (a private window): then it is memory only.
 const MEM_KEY = 'cockpit.ui.v1';
-const KEPT = ['sec', 'zone', 'peopleView', 'eventsView', 'eventsMode', 'month', 'paneTab', 'later', 'theme', 'density', 'effects', 'lists', 'paneTabs', 'boardMode', 'board'];
+const KEPT = ['sec', 'zone', 'peopleView', 'leadsView', 'eventsView', 'eventsMode', 'month', 'paneTab', 'later', 'theme', 'density', 'effects', 'lists', 'paneTabs', 'boardMode', 'board'];
 export function restoreMem() {
   let m = null;
   try { m = JSON.parse(localStorage.getItem(MEM_KEY) || 'null'); } catch { m = null; }

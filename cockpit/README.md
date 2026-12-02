@@ -27,7 +27,7 @@ node bin/cockpit.mjs doctor      # the health lines; exit 0 when Cockpit can rea
 
 ## Try it with the demo
 
-The demo is the made-up search of a robotics and perception software engineer in Munich, two months in: 45 applications across career-ops' states, 13 people (two with step plans, one with a company brief), 9 events and five weeks of sends, written in career-ops' own formats. Every name in it is invented and every link is on example.test.
+The demo is the made-up search of a robotics and perception software engineer in Munich, two months in: 45 applications across career-ops' states, 15 people (two with step plans, one with a company brief), 9 events, eight saved leads (a hiring post, a startup, a PhD opening, a fellowship with a plan of its own, a meetup, a job link sent to career-ops, one not looked at, one that gave nothing) and five weeks of sends, written in career-ops' own formats. Every name in it is invented and every link is on example.test.
 
 ```bash
 git clone https://github.com/career-ops-hq/career-ops /tmp/career-ops-demo   # a scratch install
@@ -50,7 +50,9 @@ Changes to career-ops go through career-ops' scripts, so its web app, terminal v
 | I applied (an application made elsewhere) | `import-tracker.mjs` adds the row as Applied |
 | Queue a request for career-ops | `agent-inbox.mjs add` |
 
-Its own files are in `<career-ops data folder>/data/cockpit/`: `people.tsv`, `plans/`, `drafts/`, `briefs/`, `steps.tsv`, `events.tsv`, `sends.tsv`, `links.tsv`, `job-links.tsv`, `app-notes.tsv`, `tracker-snapshot.json`. Every write takes a lock and replaces the file atomically. The format is in [`DATA.md`](DATA.md). career-ops ignores this folder in git and its updater never writes there.
+Its own files are in `<career-ops data folder>/data/cockpit/`: `people.tsv`, `plans/`, `drafts/`, `briefs/`, `steps.tsv`, `events.tsv`, `leads.tsv`, `sends.tsv`, `links.tsv`, `job-links.tsv`, `app-notes.tsv`, `tracker-snapshot.json`. Every write takes a lock and replaces the file atomically. The format is in [`DATA.md`](DATA.md). career-ops ignores this folder in git and its updater never writes there.
+
+The **Leads** section (after Today) is every item you saved from your phone or in Claude Code, with what came of it: the people, events and company it produced, the job career-ops got, and a follow-up of its own (a plan, a next date, close) for a saved item that has no person, like a fellowship. It reads `captures.tsv` and never writes it; "process my inbox" in Claude Code is what turns a saved item into rows. The stage rules are in [`DATA.md`](DATA.md).
 
 The people file sits in career-ops' data folder, so it is in career-ops' backups by default (`backup.mjs`). It holds other people's names and links; keep that in mind when you share a backup.
 

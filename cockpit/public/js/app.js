@@ -8,6 +8,7 @@ import { renderStrip as drawStrip } from './strip.js';
 import { renderToday } from './today.js';
 import { renderBoard } from './board.js';
 import { renderPeople } from './people.js';
+import { renderLeads, leadsDo } from './leads.js';
 import { renderEvents } from './events.js';
 import { redock, refreshPane } from './pane.js';
 import { installKeys, keyList } from './keys.js';
@@ -15,6 +16,9 @@ import { openSearch, searchOpen } from './search.js';
 
 const SECTIONS = [
   { id: 'today', label: 'Today', kind: '', icon: 'today' },
+  // Leads come right after Today: they are the inbound end of everything below (the posts and links
+  // behind the people, events and jobs), and what to process is a Today-sized question.
+  { id: 'leads', label: 'Leads', kind: 'lead', icon: 'lead' },
   { id: 'board', label: 'Board', kind: 'job', icon: 'board' },
   { id: 'people', label: 'People', kind: 'person', icon: 'people' },
   { id: 'events', label: 'Events', kind: 'event', icon: 'events' },
@@ -35,7 +39,7 @@ function renderRail() {
   rail.append(el('div', { class: 'brand' }, brandMark(), el('span', {}, 'Cockpit')));
   const nav = el('div', { class: 'navs' });
   for (const s of SECTIONS) {
-    const n = S.data && !S.data.setup ? doCount(s.kind) : 0;
+    const n = S.data && !S.data.setup ? (s.id === 'leads' ? leadsDo() : doCount(s.kind)) : 0;
     nav.append(el('button', {
       class: `nav ${S.sec === s.id ? 'on' : ''}`, 'aria-current': S.sec === s.id ? 'page' : null, onclick: () => go(s.id),
     }, icon(s.icon), el('span', { class: 'nl' }, s.label), n ? el('span', { class: 'ct do', title: `${n} your move` }, String(n)) : null));
@@ -69,7 +73,7 @@ function displayMenu(btn) {
 
 function healthLines(h) {
   if (!h) return [el('p', { class: 'mute' }, 'Checking career-ops. This runs its doctor and a dry-run status write.')];
-  const line = (name, part) => el('div', { class: 'hline' }, el('span', { class: `dot ${part.ok ? 'ok' : 'bad'}`, 'aria-hidden': 'true' }), el('b', {}, name), el('span', { class: 'dim' }, part.why || ''));
+  const line = (name, part) => el('div', { class: 'hline' }, el('span', { class: `dot ${part.warn ? 'warn' : part.ok ? 'ok' : 'bad'}`, 'aria-hidden': 'true' }), el('b', {}, name), el('span', { class: 'dim' }, part.why || ''));
   return [
     h.version ? el('p', { class: 'dim' }, `career-ops ${h.version}. Cockpit is tested with 1.41.0.`) : null,
     line('doctor.mjs', h.doctor), line('States', h.states), line('Status writes', h.write),
@@ -148,7 +152,7 @@ function render() {
   if (!S.data) { view.append(el('p', { class: 'loading' }, 'Loading')); return; }
   if (S.data.setup) { renderSetup(view); return; }
   if (S.data.statesWarning) view.append(el('p', { class: 'warnline' }, S.data.statesWarning));
-  ({ today: renderToday, board: renderBoard, people: renderPeople, events: renderEvents })[S.sec](view);
+  ({ today: renderToday, leads: renderLeads, board: renderBoard, people: renderPeople, events: renderEvents })[S.sec](view);
 }
 // Never replace the DOM between a pointer-down and its click: a redraw then would swallow the
 // click. A redraw asked for meanwhile waits until the click has been handled.

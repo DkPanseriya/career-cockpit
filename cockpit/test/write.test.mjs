@@ -133,6 +133,8 @@ test('health: doctor, states and a dry-run write, each with ok and why', () => {
   assert.equal(before, fs.readFileSync(path.join(dir, 'data', 'applications.md'), 'utf8'));
   const empty = standIn({ demo: false });
   const he = careerOpsHealth({ folder: empty });
-  assert.equal(he.write.ok, false);
-  assert.match(he.write.why, /no rows/);
+  assert.equal(he.write.ok, true, 'an empty tracker is a warning, not a failure');
+  assert.equal(he.write.warn, true);
+  assert.equal(he.ok, true);
+  assert.match(he.write.why, /no rows yet.*skipped/);
 });
