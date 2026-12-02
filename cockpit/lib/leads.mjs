@@ -20,10 +20,10 @@ import { COLUMNS } from '../../capture/lib/captures.mjs';
 import { normaliseLink } from '../../capture/lib/link.mjs';
 import { readTable } from '../../capture/lib/tsv.mjs';
 import { findState } from './careerops-read.mjs';
-import { isDay } from './dates.mjs';
-import { eventDay, eventStanding } from './events.mjs';
-import { ENDED, readPlan, readStepMarks } from './people.mjs';
-import { applyStepMark, leadDay, parseActionPlan, planProgress } from './plan.mjs';
+import { addDays, isDay } from './dates.mjs';
+import { eventDay, eventStanding, readEvents, updateEvent } from './events.mjs';
+import { closePerson, ENDED, readPeople, readPlan, readStepMarks } from './people.mjs';
+import { applyStepMark, dayOffset, leadDay, parseActionPlan, planProgress } from './plan.mjs';
 import { addDatedNote, checkPlanPath, cockpitDir, linksOf, planPathFor, readRows, updateRows, writePlanText } from './store.mjs';
 
 export const LEAD_STAGES = {
@@ -204,10 +204,14 @@ export function leadsFrom({ captures = [], people = [], events = [], companies =
       title: c.status === 'new' || c.status === 'sent_back' ? leadTitle(c) : leadSubject(c, { people: ppl, events: evs, companies: cos, jobs: jobsOf }), status: c.status || 'new', stage, stageLabel: LEAD_STAGES[stage], kind: c.kind || '', verdict: c.verdict || '',
       nextStep: c.next_step || '', result: c.result || '', sentTo: c.sent_to || '',
       zone, view, verb, why, closed, own: mine0 ? { ...mine0, closed, item: closed ? null : mine0.item } : closed ? { closed, notes: o.row.notes || '', plan: o.row.plan || '', nextDate: o.row.next_date || '', item: null } : null,
+      // What closing the lead also ends (live people, events still only watched), shown before the close.
+      alsoCloses: closed ? [] : [...ppl.filter((p) => p.live).map((p) => ({ kind: 'person', id: p.id, name: p.name || p.id })), ...evs.filter((e) => e.live && e.status === 'Watching').map((e) => ({ kind: 'event', id: e.id, name: e.name }))],
       people: ppl.map(({ label, brief, draft, ...p }) => p), events: evs, companies: cos, jobs: jobsOf, handoff, files, next,
     };
   }).sort((a, b) => String(b.saved).localeCompare(String(a.saved)) || (Number(String(b.id).slice(1)) || 0) - (Number(String(a.id).slice(1)) || 0));
 }
+
+const firstDone = (marks) => [...(marks || new Map()).values()].filter((m) => m.done_at && m.state !== 'skipped').map((m) => String(m.done_at).slice(0, 10)).sort()[0] || '';
 
 const closeReason = (notes) => { const m = /(?:^|\| )\d{4}-\d{2}-\d{2}: closed: ([^|]+)/.exec([...String(notes || '').split(' | ')].reverse().join(' | ')); return m ? m[1].trim() : ''; };
 
@@ -224,15 +228,28 @@ function ownInfo(o, ppl, today) {
   const progress = shared ? null : planProgress(o.steps || [], o.marks || new Map(), today);
   const nx = progress?.next || null;
   const nextDate = row.next_date || '';
-  const dayOfIt = nx ? leadDay(progress, nextDate, today) : nextDate;
+  let dayOfIt = nx ? leadDay(progress, nextDate, today) : nextDate;
   let move = '';
-  if (nx) move = nx.mine ? (dayOfIt && dayOfIt > today ? 'later' : 'mine') : 'theirs';
-  else if (nextDate) move = nextDate <= today ? 'mine' : 'later';
+  let byNote = '';
+  if (nx) {
+    const rel = !nx.due && !nx.planned ? dayOffset(nx.when) : 0;
+    if (rel) {
+      // "day 7, if no reply": N days after the first done step of this plan; while none is done it is not due.
+      const base = firstDone(o.marks);
+      dayOfIt = base ? addDays(base, rel) : '';
+      move = base && dayOfIt <= today ? 'mine' : nx.mine ? 'later' : 'theirs';
+    } else if (!nx.due && nx.planned && nx.mine && /\bby\b/i.test(nx.when)) {
+      // "by 15 Jan 2027": the user's own step is Do now from a week before, and overdue once the day has passed.
+      dayOfIt = nx.planned;
+      move = nx.planned <= addDays(today, 7) ? 'mine' : 'later';
+      byNote = nx.planned < today ? ` (was due ${nx.planned})` : ` (by ${nx.planned})`;
+    } else move = nx.mine ? (dayOfIt && dayOfIt > today ? 'later' : 'mine') : 'theirs';
+  } else if (nextDate) move = nextDate <= today ? 'mine' : 'later';
   let item = null;
   if (move) {
     const mineNow = move === 'mine';
     if (nx) {
-      item = { zone: mineNow ? 'do' : 'wait', group: mineNow ? 'steps' : '', verb: mineNow ? 'Next step' : '', day: dayOfIt, why: `Step ${nx.n} of ${progress.total}: ${nx.title}`, stepKey: nx.key, acts: mineNow ? ['lead-step-done'] : [] };
+      item = { zone: mineNow ? 'do' : 'wait', group: mineNow ? 'steps' : '', verb: mineNow ? 'Next step' : '', day: dayOfIt, why: `Step ${nx.n} of ${progress.total}: ${nx.title}${byNote}`, stepKey: nx.key, acts: mineNow ? ['lead-step-done'] : [] };
     } else {
       item = { zone: mineNow ? 'do' : 'wait', group: mineNow ? 'followups' : '', verb: mineNow ? 'Follow up' : '', day: nextDate, why: mineNow ? `Follow-up date ${nextDate} has come` : `Follow up on ${nextDate}`, acts: mineNow ? ['lead-followed'] : [] };
     }
@@ -293,14 +310,31 @@ export function updateLead({ dataRoot }, item, { next_date, note } = {}, today) 
   });
 }
 
-export function closeLead({ dataRoot }, item, reason, today) {
+// The reason a person gets when their lead closes. Deadline passed and Programme closed read as the
+// position being gone ("Role filled"); Other has no better word than "Not a fit".
+export const PERSON_REASON = { Done: 'Talked, ended well', 'Became an application': 'Became an application', 'Not a fit': 'Not a fit', 'Deadline passed': 'Role filled', 'Programme closed': 'Role filled', Other: 'Not a fit' };
+
+/**
+ * Close a lead. Unless keepRows, also ends what is still live under it: people are closed with the
+ * mapped reason (PERSON_REASON), events still only Watching become Skipped (a Registered or Going
+ * event stays: the user is attending). Returns the leads.tsv row plus alsoClosed { people, events } (ids).
+ */
+export function closeLead(ctx, item, reason, today, { keepRows = false } = {}) {
   if (!LEAD_CLOSE_REASONS.includes(reason)) throw new Error(`reason must be one of: ${LEAD_CLOSE_REASONS.join(', ')}`);
-  return leadChange(dataRoot, item, (row) => {
-    row.status = 'closed';
-    row.next_date = '';
-    row.notes = addDatedNote(row.notes, today, `closed: ${reason}`);
-    row.updated = today;
+  const { dataRoot } = ctx;
+  if (!/^c\d+$/.test(String(item)) || !readCaptureRows({ dataRoot }).some((c) => c.id === item)) throw notFound(`lead ${item}`);
+  const also = { people: [], events: [] };
+  if (!keepRows) {
+    for (const p of readPeople(ctx).filter((x) => x.item === item && !ENDED.includes(x.status))) { closePerson(ctx, p.id, PERSON_REASON[reason], today); also.people.push(p.id); }
+    for (const e of readEvents(ctx).filter((x) => x.item === item && x.status === 'Watching' && eventStanding(x, today) !== 'past')) { updateEvent(ctx, e.id, { status: 'Skipped' }, today); also.events.push(e.id); }
+  }
+  const row = leadChange(dataRoot, item, (r) => {
+    r.status = 'closed';
+    r.next_date = '';
+    r.notes = addDatedNote(r.notes, today, `closed: ${reason}${also.people.length + also.events.length ? ` (also ended ${[...also.people, ...also.events].join(', ')})` : ''}`);
+    r.updated = today;
   });
+  return { ...row, alsoClosed: also };
 }
 
 export function reopenLead({ dataRoot }, item, today) {

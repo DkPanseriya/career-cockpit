@@ -100,7 +100,8 @@ A saved item with no person to carry a plan (a fellowship, a programme with a de
 Two rules about plans, for people and leads alike:
 
 - **A step that exists for silence is passed once they answered.** After a person is `Replied`, `Conversation` or `Meeting`, a step whose When or title says `if no reply`, `if he has not answered`, `without a reply` and the like is treated as skipped: it is not the next step. No mark is written, so it comes back if the person goes back to `In process`. A follow-up date set before the day of their reply (the dated note `replied...` or `status Replied`) calls nothing due either.
-- **The first follow-up day follows the plan.** On the first tick or "mark sent" the follow-up date is three days out, unless the next step's When line carries a relative `day N` (`day 7, if no reply`): then it is N days after that tick or the sent day.
+- **The first follow-up day follows the plan.** At the first send ("mark sent", or the first tick: the status leaves Identified or Drafted) the follow-up date is recomputed, and a date set before anything went out is not kept: three days out, unless the next step's When line carries a relative day, `day N` or `N days after ...` (`day 7, if no reply`, `5 days after the message`): then it is N days after that tick or the sent day.
+- **A lead plan's relative day** counts from the first done step of that plan; while no step is done it is not due. **A dated `by <date>` step** of the user's is Do now from seven days before the date (with the date shown) and, once the date has passed, stays on its row as overdue ("was due <date>").
 
 ## briefs/<company-slug>.md
 
@@ -186,7 +187,7 @@ A saved item's own follow-up. Written only by the cockpit (the page and `cockpit
 | notes | dated notes: `next date <D>`, `closed: <reason>`, `reopened`, free text |
 | updated | last change |
 
-Close reasons: `Done`, `Not a fit`, `Deadline passed`, `Programme closed`, `Became an application`, `Other`. A lead closed here is Handled whatever its people and events say; reopening puts it back to Open. Today lists a lead's own plan step or `next_date` (Next step, Follow up) only when no person of that lead carries the same plan, so nothing is listed twice; a closed lead has no row on Today.
+Close reasons: `Done`, `Not a fit`, `Deadline passed`, `Programme closed`, `Became an application`, `Other`. A lead closed here is Handled whatever its people and events say; reopening puts it back to Open. Closing also ends what is still live under the lead (unless `--keep-rows` / "Keep them open"): its people are closed with a mapped reason (Done: `Talked, ended well`; Became an application: `Became an application`; Not a fit and Other: `Not a fit`; Deadline passed and Programme closed: `Role filled`) and its events still only `Watching` become `Skipped` (a Registered or Going event stays). The pane names them before closing, and one Undo puts everything back. Today lists a lead's own plan step or `next_date` (Next step, Follow up) only when no person of that lead carries the same plan, so nothing is listed twice; a closed lead has no row on Today.
 
 ## links.tsv
 
@@ -243,5 +244,5 @@ The **stage** is derived on every read, never stored:
 | Handled | processed, and everything it produced has ended, or the user closed the lead in `leads.tsv` |
 | Nothing kept | processed, and nothing was written from it |
 
-A lead's **next move** is the earliest day among what is the user's own move (a person's or lead's next step, an event's registration deadline, then its date), else among everything live. Its zone: Do now when the stage is Not looked at or Sent back (verb Process: say "process my inbox" in Claude Code), or when any person, event, job or plan step of the lead is on Today's Do now list; Waiting when it is open and nothing is the user's move; Archive for Handled and Nothing kept. Today shows one line when items wait to be processed, and otherwise lists no lead: its people and events are already there.
+A lead's **next move** is the earliest day among what is the user's own move (a person's or lead's next step, an event's registration deadline, then its date), else among everything live. Its zone: Do now when the stage is Not looked at or Sent back (verb Process: say "process my inbox" in Claude Code), or when any person, event, job or plan step of the lead is on Today's Do now list; Waiting when it is open and nothing is the user's move; Archive for Handled and Nothing kept. Today shows one line when items wait to be processed (`todayView.processLine`, also in `cockpit state` and `/api/state`), and otherwise lists only a lead's own plan step or date, under the lead's subject (its person, event, company or job, never the note): its people and events are already there.
 

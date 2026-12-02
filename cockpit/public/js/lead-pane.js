@@ -40,6 +40,8 @@ function followUp(d) {
   const reason = select(d.closeReasons, d.closeReasons[0], () => {}, 'Reason');
   reason.dataset.focus = 'lreason';
   const steps = d.steps || [];
+  const keep = el('input', { type: 'checkbox', dataset: { focus: 'lkeep' } });
+  const also = l.alsoCloses || [];
   return section('Follow-up',
     own.shared ? el('p', { class: 'mute' }, 'Its plan is on a person above: tick the steps there.') : null,
     steps.length ? el('ol', { class: 'qsteps' }, steps.map((s) => stepRow(l.id, s, '/api/lead'))) : own.shared ? null
@@ -57,7 +59,8 @@ function followUp(d) {
       },
     }, field('Add a note', note), el('button', { class: 'ib', type: 'submit', dataset: { focus: 'laddnote' } }, 'Add note')),
     el('div', { class: 'parow' }, el('span', { class: 'rl' }, 'Close it'), reason,
-      el('button', { class: 'ib', type: 'button', dataset: { focus: 'lclose' }, onclick: () => call('POST', `/api/lead/${id}/close`, { reason: reason.value }, `Closed: ${reason.value}.`) }, 'Close with this reason')),
+      el('button', { class: 'ib', type: 'button', dataset: { focus: 'lclose' }, onclick: () => call('POST', `/api/lead/${id}/close`, { reason: reason.value, keep_rows: keep.checked }, `Closed: ${reason.value}.`) }, 'Close with this reason')),
+    also.length ? el('p', { class: 'mute small' }, `Also closes ${also.map((x) => x.name).join(' and ')}. `, el('label', {}, keep, ' Keep them open')) : null,
     own.notes ? el('ul', { class: 'tl' }, own.notes.split(' | ').reverse().map((n) => {
       const m = /^(\d{4}-\d{2}-\d{2}):\s*(.*)$/.exec(n);
       return el('li', {}, el('span', { class: 'num mute' }, m ? shortDate(m[1], S.data.today) : ''), el('span', {}, m ? m[2] : n));

@@ -40,7 +40,8 @@ async function start() {
   const { folder, from } = careerOpsFolder();
   const port = Number(flag('--port') || process.env.COCKPIT_PORT || DEFAULT_PORT);
   if (!Number.isInteger(port) || port < 0 || port > 65535) { console.error('The port must be a number from 0 to 65535.'); process.exit(1); }
-  const app = createCockpitServer({ folder, port });
+  // COCKPIT_TODAY pins the day (tests, filming dated states), as it does for the command line.
+  const app = createCockpitServer({ folder, port, today: () => (isDay(process.env.COCKPIT_TODAY) ? process.env.COCKPIT_TODAY : localToday()) });
   let where;
   try { where = await app.listen(); } catch (e) {
     console.error(e.code === 'EADDRINUSE' ? `Port ${port} is taken. Start with --port <another number>.` : `Could not start: ${e.message}`);

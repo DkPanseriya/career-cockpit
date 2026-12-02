@@ -44,7 +44,7 @@ First run `cockpit state --json`. It gives `today`, `careerOps.dataRoot`, `dataD
 8. **Store**, in this order (add `--brief briefs/<company-slug>.md` to `person add` once the brief is saved):
 
    ```bash
-   cockpit person add --name "..." --role "..." --company "..." --link "<profile or post>" --why "<one line: why this person, for this user>" --next-step "<step 1 title>" --next-date <YYYY-MM-DD> --status Drafted --json
+   cockpit person add --item <capture id, when it came from a saved item> --name "..." --role "..." --company "..." --link "<profile or post>" --why "<one line: why this person, for this user>" --next-step "<step 1 title>" --next-date <YYYY-MM-DD> --status Drafted --json
    # write the draft file now that you know the id, then:
    cockpit person update <id> --draft "drafts/<id>-<name-slug>.md"
    cockpit plan set <id> --file <plan file>
@@ -100,7 +100,7 @@ cockpit person update <id> --brief briefs/<company-slug>.md          # on the po
 **People there worth a message.** From the post and from the company's own team, about or careers pages only. Never a people-search site, never a social network's search, never an address you would have to guess. At most three beyond the poster: the hiring manager or team lead for the role, a recruiter the careers page names, an engineer on the team the post names. If the site names no one, add no one and say so in the brief. Each one is a row of its own, tied to the same company:
 
 ```bash
-cockpit person add --name "..." --role "..." --company "<Company>" --link "<the page that names them>" --why "<why this person, for this user>" --status Identified --brief briefs/<company-slug>.md --json
+cockpit person add --item <capture id, when it came from a saved item> --name "..." --role "..." --company "<Company>" --link "<the page that names them>" --why "<why this person, for this user>" --status Identified --brief briefs/<company-slug>.md --json
 ```
 
 They get no draft and no plan yet: the user picks whom to approach after the poster. Dedupe as in "Check what exists": the same name and company is the same row.

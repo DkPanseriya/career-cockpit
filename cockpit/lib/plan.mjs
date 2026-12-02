@@ -138,8 +138,8 @@ export function applyStepMark(current, change, today) {
 const NO_REPLY = /\b(?:no|not|without|never)\b[^.;]{0,30}\b(?:repl|answer|respon)|\b\w+n't\b[^.;]{0,30}\b(?:repl|answer|respon)|\bunanswered\b/i;
 export const isNoReplyStep = (s) => NO_REPLY.test(`${s.when || ''} ${s.title || ''}`);
 
-/** N from a relative "day N" in a When line ("day 7, if no reply"), or 0. */
-export const dayOffset = (when) => { const m = /\bday\s+(\d{1,3})\b/i.exec(String(when || '')); return m ? Number(m[1]) : 0; };
+/** N from a relative "day N" or "N days after ..." in a When line ("day 7, if no reply"), or 0. */
+export const dayOffset = (when) => { const s = String(when || ''); const m = /\bday\s+(\d{1,3})\b/i.exec(s) || /\b(\d{1,3})\s+days?\s+after\b/i.exec(s); return m ? Number(m[1]) : 0; };
 
 const optional = (s) => /\boptional\b/i.test(`${s.title} ${s.when || ''}`);
 

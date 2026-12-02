@@ -11,7 +11,7 @@ export const RECORD_COMMANDS = ['state', 'person', 'plan', 'step', 'event', 'lin
 
 export const USAGE = `Records (add --json to any of them for JSON output):
   cockpit state                              Today: what is waiting, by zone, with counts
-  cockpit person add --name <n> [--role --company --link --why --next-step --next-date --status --draft --brief]
+  cockpit person add --name <n> [--role --company --link --why --next-step --next-date --status --draft --brief --item <capture id>]
   cockpit person update <id> [same fields]
   cockpit person show <id>
   cockpit person note <id> "<text>"
@@ -27,7 +27,7 @@ export const USAGE = `Records (add --json to any of them for JSON output):
   cockpit lead show <item>                   a saved item (c3): what came of it, its own plan and follow-up
   cockpit lead plan set <item> --file <markdown>   the lead's own plan (a programme, a PhD deadline, a company), plans/<item>.md
   cockpit lead update <item> [--next-date YYYY-MM-DD] [--note "<text>"]
-  cockpit lead close <item> --reason "<${L.LEAD_CLOSE_REASONS.join(' | ')}>"
+  cockpit lead close <item> --reason "<${L.LEAD_CLOSE_REASONS.join(' | ')}>" [--keep-rows]   also ends its live people (Closed) and watched events (Skipped), unless --keep-rows
   cockpit lead reopen <item>
   cockpit event add --name <n> [--date --end-date --city --venue --fee --entry --deadline --link --verified --type --gives --score --score-why --status]
   cockpit event update <id> [same fields]
@@ -37,8 +37,8 @@ export const USAGE = `Records (add --json to any of them for JSON output):
   cockpit link <from> <to> [--note "<why>"]   refs: person:P1, event:E1, job:5
   cockpit inbox "<request>"                  queue a request (e.g. "evaluate <link>") in career-ops' inbox`;
 
-const BOOLEAN = new Set(['json', 'done', 'undone', 'skip', 'mine', 'on-them', 'clear', 'force']);
-const PERSON_FIELDS = ['name', 'role', 'company', 'link', 'why', 'next-step', 'next-date', 'status', 'draft', 'brief'];
+const BOOLEAN = new Set(['keep-rows', 'json', 'done', 'undone', 'skip', 'mine', 'on-them', 'clear', 'force']);
+const PERSON_FIELDS = ['name', 'role', 'company', 'link', 'why', 'next-step', 'next-date', 'status', 'draft', 'brief', 'item'];
 const EVENT_FIELDS = ['name', 'date', 'end-date', 'city', 'venue', 'fee', 'entry', 'deadline', 'link', 'verified', 'type', 'gives', 'score', 'score-why', 'status'];
 
 export class UsageError extends Error {}
@@ -88,6 +88,7 @@ function stateText(s) {
     lines.push('', z.label);
     for (const i of z.items) lines.push(`  ${(i.verb || i.status || '').padEnd(13)} ${i.kind}:${i.ref}  ${i.title}${i.day ? `  (${i.day})` : ''}  ${i.why}`);
   }
+  if (s.todayView.processLine) lines.push('', s.todayView.processLine);
   return lines.join('\n');
 }
 
@@ -173,7 +174,8 @@ export function runRecord(cmd, argv, { ctx, today }) {
       const lines = [`${l.id} ${l.title}`, `Stage: ${l.stageLabel}${l.verdict ? `. ${l.verdict}` : ''}`,
         ...l.people.map((p) => `  person ${p.id} ${p.name}, ${p.status}`), ...l.events.map((e) => `  event ${e.id} ${e.name}, ${e.status}`),
         ...l.companies.map((x) => `  company ${x.name}`), ...l.jobs.map((j) => `  job #${j.num} ${j.company}: ${j.role}, ${j.status}`),
-        ...(l.own ? [`Own plan: ${l.own.plan || 'none'}, next date ${l.own.nextDate || 'none'}${l.closed ? ', closed' : ''}`] : []),
+        ...(l.nextStep ? [`Next (from the saved item): ${l.nextStep}`] : []),
+        ...(l.own ? [`Own plan: ${l.own.plan || 'none'}${l.own.progress?.next ? `, next step ${l.own.progress.next.n} "${l.own.progress.next.title}"${l.own.progress.next.when ? ` (${l.own.progress.next.when})` : ''}` : ''}, next day ${l.own.day || l.own.nextDate || 'none'}${l.closed ? ', closed' : ''}`] : []),
         ...d.steps.map((s) => `  ${s.done ? '[x]' : s.skipped ? '[-]' : '[ ]'} ${s.n}. ${s.title}${s.when ? ` (${s.when})` : ''}${s.next ? '  <- next' : ''}`)];
       return { json: d, text: lines.join('\n') };
     }
@@ -199,11 +201,12 @@ export function runRecord(cmd, argv, { ctx, today }) {
     }
     if (sub === 'close') {
       const item = known(itemArg(pos[1]));
-      fieldsFrom(flags, [], ['reason']);
+      fieldsFrom(flags, [], ['reason', 'keep-rows']);
       const reason = need(flags.reason, '--reason');
       if (!L.LEAD_CLOSE_REASONS.includes(reason)) bad(`--reason must be one of: ${L.LEAD_CLOSE_REASONS.join(', ')}`);
-      const r = L.closeLead(ctx, item, reason, today);
-      return { json: { lead: r }, text: `${item} closed (${reason})` };
+      const r = L.closeLead(ctx, item, reason, today, { keepRows: flags['keep-rows'] === true });
+      const also = [...r.alsoClosed.people, ...r.alsoClosed.events];
+      return { json: { lead: r }, text: `${item} closed (${reason})${also.length ? `. Also ended: ${also.join(', ')}` : ''}` };
     }
     if (sub === 'reopen') {
       const item = known(itemArg(pos[1]));

@@ -10,6 +10,7 @@
 
    - A fact you could only find on a third-party page: still record it, and set `--verified "unverified: <which page>"`.
    - A fact you found nowhere: leave that field out.
+   - A programme or call with no further date to act on (closed, already over, no next round): add `--status Archived` so it never sits as live; a programme the user could still apply to stays Watching.
    - The line it prints ends with the row's id ("as E3"; with `--json` it is `row.id`): keep it for the next step.
 4. **With the Cockpit installed** (`cockpit state --json`, or `node "${CLAUDE_PLUGIN_ROOT}/cockpit/bin/cockpit.mjs" state --json`, answers without an error and its `dataDir` is the same folder as the `dataDir` of `capture config --json`), judge the same event as step 4 of [the events skill](../events/SKILL.md) describes, and store the score on the row from step 3:
 

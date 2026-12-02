@@ -158,7 +158,10 @@ export function todayModel({ jobs = [], people = [], events = [], leads = [], st
     } else items = items.sort(byDay);
     return { ...z, items };
   });
-  return { today, zones, counts: Object.fromEntries(zones.map((z) => [z.id, z.items.length])) };
+  // Saved items nobody processed yet are not rows (their people and events show once processed): one line.
+  const toProcess = leads.filter((l) => l.stage === 'new' || l.stage === 'sent_back').length;
+  const processLine = toProcess ? `${toProcess} saved ${toProcess === 1 ? 'lead' : 'leads'} to process: say 'process my inbox' in Claude Code` : '';
+  return { today, zones, counts: Object.fromEntries(zones.map((z) => [z.id, z.items.length])), toProcess, processLine };
 }
 
 /**

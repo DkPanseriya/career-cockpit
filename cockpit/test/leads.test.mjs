@@ -281,7 +281,7 @@ test('C3: once they answered, a step for the silence ("if no reply") is passed, 
 
 test('C4: the first follow-up day is "day N" of the next step when it names one, else three days', async () => {
   assert.equal(dayOffset('day 7, if no reply'), 7);
-  assert.equal(dayOffset('3 days after he accepts'), 0);
+  assert.equal(dayOffset('3 days after he accepts'), 3);
   const { addPerson, markSent, markStep, savePlan, readPeople } = await import('../lib/people.mjs');
   const dir = demoFolder();
   const ctx = { dataRoot: dir };
@@ -367,4 +367,136 @@ test('cli: doctor passes on an install with an empty tracker (a warning, exit 0)
   assert.equal(r.code, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /warn status writes: The tracker has no rows yet/);
   assert.match(r.stdout, /Cockpit can read and write this install/);
+});
+
+// ------------------------------------------------------------------ cold-run fixes
+
+test('1: the first send recomputes the follow-up day: the next step\'s relative day, else three; a pre-send date is not kept', async () => {
+  const { addPerson, markSent, savePlan, markStep, readPeople } = await import('../lib/people.mjs');
+  const dir = demoFolder();
+  const ctx = { dataRoot: dir };
+  const plan = (when) => `## Action plan
+
+### 1. Connection note
+- When: now
+
+### 2. Follow up
+- When: ${when}
+`;
+  const mk = (name, extra, when) => {
+    const a = addPerson(ctx, { name, company: 'Q', link: `https://people.example.test/${name.replace(/ /g, '-')}`, next_date: addDays(TODAY, 10), ...extra });
+    if (when) savePlan(ctx, a.row.id, plan(when), TODAY);
+    return a.row.id;
+  };
+  assert.equal(markSent(ctx, mk('Pre Date One', {}, 'day 7, if no reply'), TODAY).next_date, addDays(TODAY, 7));
+  assert.equal(markSent(ctx, mk('Pre Date Two', {}, '5 days after the message'), TODAY).next_date, addDays(TODAY, 5), '"N days after" reads like "day N"');
+  assert.equal(markSent(ctx, mk('Pre Date Three', {}, ''), TODAY).next_date, addDays(TODAY, 3), 'no plan: three days, not the earlier date of 10');
+  const t = mk('Pre Date Four', {}, '4 days after the message');
+  markStep(ctx, { plan: `plans/${t}.md`, step: 'connection-note', done: true }, TODAY);
+  assert.equal(readPeople(ctx).find((p) => p.id === t).next_date, addDays(TODAY, 4), 'by the first tick too');
+});
+
+test('2: cockpit person add takes --item, so a company\'s people join the lead', async () => {
+  const add = await cockpit('person', 'add', '--name', 'Cara Item', '--company', 'Lumenfeld Robotics', '--link', 'https://people.example.test/cara-item', '--item', 'c2', '--json');
+  assert.equal(add.code, 0, add.stderr);
+  assert.equal(add.json.person.item, 'c2');
+  const show = await cockpit('lead', 'show', 'c2', '--json');
+  assert.deepEqual(show.json.lead.people.map((p) => p.name), ['Cara Item']);
+});
+
+test('3 and 7: a lead plan step "day N" is N days after its first done step; a dated "by" step is Do now a week before and overdue after', () => {
+  const mkOwn = (planText, marks) => new Map([['c1', { row: { item: 'c1', plan: 'plans/c1.md', next_date: '', status: 'open', notes: '' }, steps: parseActionPlan(planText), marks: new Map(Object.entries(marks)) }]]);
+  const relPlan = '## Action plan\n\n### 1. Write to them\n- When: now\n\n### 2. Nudge\n- When: day 7, if no reply\n';
+  const done = (d) => ({ 'write-to-them': { done_at: d, state: '', due: '' } });
+  const nothing = one({ captures: [cap()], own: mkOwn(relPlan, {}) });
+  assert.equal(nothing.own.progress.next.title, 'Write to them');
+  const fresh = one({ captures: [cap()], own: mkOwn(relPlan, done(TODAY)) });
+  assert.equal(fresh.own.day, addDays(TODAY, 7));
+  assert.equal(fresh.own.item.zone, 'wait', 'not due yet');
+  const due = one({ captures: [cap()], own: mkOwn(relPlan, done(addDays(TODAY, -8))) });
+  assert.equal(due.own.day, addDays(TODAY, -1));
+  assert.equal(due.own.item.zone, 'do', 'the nudge is due');
+  const byPlan = (d) => `## Action plan\n\n### 1. Submit the application\n- When: by ${d}\n`;
+  const far = one({ captures: [cap()], own: mkOwn(byPlan('2026-12-20'), {}) });
+  assert.equal(far.own.item.zone, 'wait');
+  const near = one({ captures: [cap()], own: mkOwn(byPlan('2026-11-20'), {}) });
+  assert.equal(near.own.item.zone, 'do', 'five days out is within the week');
+  assert.equal(near.own.item.day, '2026-11-20');
+  assert.match(near.own.item.why, /by 2026-11-20/);
+  const late = one({ captures: [cap()], own: mkOwn(byPlan('2026-11-10'), {}) });
+  assert.equal(late.own.item.zone, 'do');
+  assert.match(late.own.item.why, /was due 2026-11-10/);
+  assert.equal(late.own.item.day, '2026-11-10', 'a passed date stays on the row as overdue, not undated');
+});
+
+test('4: closing a lead also ends its live people and watched events; --keep-rows does not; undo puts all back', async () => {
+  const dir = demoFolder();
+  const ctx = { dataRoot: dir, projectRoot: dir };
+  const before = loadCockpit(ctx, { today: TODAY, sync: false });
+  assert.deepEqual(before.leads.find((l) => l.id === 'c1').alsoCloses.map((x) => x.name), ['Jonas Reuter', 'Tessmar Perception Night']);
+  const kept = closeLead(ctx, 'c1', 'Done', TODAY, { keepRows: true });
+  assert.deepEqual(kept.alsoClosed, { people: [], events: [] });
+  assert.equal(readRows(dir, 'people').find((p) => p.id === 'P1').status, 'In process');
+  reopenLead(ctx, 'c1', TODAY);
+  const r = closeLead(ctx, 'c1', 'Done', TODAY);
+  assert.deepEqual(r.alsoClosed, { people: ['P1'], events: ['E1'] });
+  const p1 = readRows(dir, 'people').find((p) => p.id === 'P1');
+  assert.equal(p1.status, 'Closed');
+  assert.match(p1.notes, /closed: Talked, ended well/);
+  assert.equal(readRows(dir, 'events').find((e) => e.id === 'E1').status, 'Skipped');
+  assert.match(r.notes, /closed: Done \(also ended P1, E1\)/);
+  const c = loadCockpit(ctx, { today: TODAY, sync: false });
+  assert.equal(c.todayView.zones.flatMap((z) => z.items).some((i) => i.kind === 'person' && i.ref === 'P1' && i.zone !== 'arch'), false);
+  const c3 = closeLead(ctx, 'c3', 'Programme closed', TODAY);
+  assert.match(readRows(dir, 'people').find((p) => p.id === 'P14').notes, /closed: Role filled/);
+  assert.deepEqual(c3.alsoClosed.people.sort(), ['P14', 'P15']);
+});
+
+test('4: the page\'s close is undone in one step', async () => {
+  const s = await import('../server.mjs');
+  const dir = standIn();
+  const app = s.createCockpitServer({ folder: dir, port: 0, today: () => TODAY });
+  const { port } = await app.listen();
+  const call = async (method, p, body) => { const r = await fetch(`http://127.0.0.1:${port}${p}`, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); return r.json(); };
+  const closed = await call('POST', '/api/lead/c1/close', { reason: 'Not a fit' });
+  assert.equal((await call('GET', '/api/state')).people.find((p) => p.id === 'P1').status, 'Closed');
+  await call('POST', '/api/undo', { token: closed.undo });
+  const st = await call('GET', '/api/state');
+  assert.equal(st.people.find((p) => p.id === 'P1').status, 'In process');
+  assert.equal(st.events.find((e) => e.id === 'E1').status, 'Watching');
+  assert.equal(st.leads.find((l) => l.id === 'c1').closed, false);
+  await app.close();
+});
+
+test('5 and 8: Today rows of leads use the lead subject; the process line is in todayView', () => {
+  const dir = demoFolder();
+  const c = loadCockpit({ dataRoot: dir, projectRoot: dir }, { today: TODAY, sync: false });
+  const row = c.todayView.zones.flatMap((z) => z.items).find((i) => i.kind === 'lead');
+  assert.equal(row.title, 'Ardelune Founders Fellowship', 'the event, not the note "Founder side of robotics?"');
+  assert.equal(row.status, '');
+  assert.equal(c.todayView.processLine, "1 saved lead to process: say 'process my inbox' in Claude Code");
+  assert.equal(c.todayView.toProcess, 1);
+});
+
+test('6: lead show prints the saved item\'s next step and the plan\'s next step and day', async () => {
+  const out = (await cockpit('lead', 'show', 'c4')).stdout;
+  assert.match(out, /Next \(from the saved item\): Decide before the application closes/);
+  assert.match(out, /next step 2 "Write the application" \(by \d+ \w+\), next day \d{4}-\d{2}-\d{2}/);
+  assert.doesNotMatch(out, /next date none/);
+  assert.match((await cockpit('state')).stdout, /1 saved lead to process/);
+});
+
+test('9: cockpit start honours COCKPIT_TODAY', async () => {
+  const { spawn } = await import('node:child_process');
+  const child = spawn(process.execPath, [BIN, 'start', '--port', '0'], { env: { ...process.env, CAREER_OPS_DIR: root, CAREER_COCKPIT_HOME: home, COCKPIT_TODAY: TODAY }, windowsHide: true });
+  try {
+    const url = await new Promise((resolve, reject) => {
+      let out = '';
+      const t = setTimeout(() => reject(new Error('no start line')), 20_000);
+      child.stdout.on('data', (d) => { out += d; const m = /Cockpit on (http:\/\/\S+)/.exec(out); if (m) { clearTimeout(t); resolve(m[1]); } });
+      child.on('exit', () => reject(new Error(`exited: ${out}`)));
+    });
+    const st = await (await fetch(`${url}api/state`)).json();
+    assert.equal(st.today, TODAY);
+  } finally { child.kill(); }
 });

@@ -260,7 +260,15 @@ export function createCockpitServer({ folder = '', host = '127.0.0.1', port = DE
       const r = undoable(c, [['leads', item]], () => L.updateLead(c, item, f, today()));
       return { ok: true, lead: r.result, undo: r.undo };
     }],
-    ['POST', /^\/api\/lead\/([^/]+)\/close$/, (m, b) => { const c = need(); const item = id(m); const r = undoable(c, [['leads', item]], () => L.closeLead(c, item, String(b.reason || ''), today())); return { ok: true, lead: r.result, undo: r.undo }; }],
+    ['POST', /^\/api\/lead\/([^/]+)\/close$/, (m, b) => {
+      const c = need();
+      const item = id(m);
+      const keepRows = b.keep_rows === true;
+      // Closing also ends the lead's live people and watched events: all of them are put back on undo.
+      const rows = keepRows ? [] : [...L.readPeople(c).filter((p) => p.item === item).map((p) => ['people', p.id]), ...L.readEvents(c).filter((e) => e.item === item).map((e) => ['events', e.id])];
+      const r = undoable(c, [['leads', item], ...rows], () => L.closeLead(c, item, String(b.reason || ''), today(), { keepRows }));
+      return { ok: true, lead: r.result, undo: r.undo };
+    }],
     ['POST', /^\/api\/lead\/([^/]+)\/reopen$/, (m) => { const c = need(); const item = id(m); const r = undoable(c, [['leads', item]], () => L.reopenLead(c, item, today())); return { ok: true, lead: r.result, undo: r.undo }; }],
     ['POST', /^\/api\/lead\/([^/]+)\/step$/, (m, b) => {
       const c = need();

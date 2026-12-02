@@ -163,7 +163,8 @@ export function markSent({ dataRoot }, id, today) {
   const afterSent = firstFollowUpDays(dataRoot, row);
   const after = change(dataRoot, id, (r) => {
     r.status = IN_PROCESS;
-    r.next_date = r.next_date && r.next_date > today ? r.next_date : addDays(today, afterSent ?? FIRST_FOLLOW_UP_DAYS);
+    // Recomputed at the first send: a date set before anything went out (when the row was made) is not kept.
+    r.next_date = addDays(today, afterSent ?? FIRST_FOLLOW_UP_DAYS);
     r.notes = addDatedNote(r.notes, today, 'sent');
     r.updated = today;
   });
@@ -253,7 +254,7 @@ export function markStep({ dataRoot }, { plan, step, ...chg }, today) {
     if (chg.done === true && NOT_STARTED.includes(p.status)) {
       after = change(dataRoot, p.id, (r) => {
         r.status = IN_PROCESS;
-        r.next_date = nextDue || (r.next_date && r.next_date > today ? r.next_date : addDays(today, dayOffset(planProgress(steps, marks, today)?.next?.when) || FIRST_FOLLOW_UP_DAYS));
+        r.next_date = nextDue || addDays(today, dayOffset(planProgress(steps, marks, today)?.next?.when) || FIRST_FOLLOW_UP_DAYS);
         r.notes = addDatedNote(r.notes, today, `started (${target.title})`);
         r.updated = today;
       });

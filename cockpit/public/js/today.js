@@ -10,8 +10,6 @@ import { addDays, daysBetween, plural, prettyDates, shortDate } from './text.js'
 import { openPane, openForm } from './pane.js';
 import { openAppliedForm } from './forms.js';
 import { sendsPanel } from './strip.js';
-import { toProcess } from './leads.js';
-import { PROCESS_HINT } from './lead-text.js';
 
 export const GROUP_LABEL = {
   answers: 'Answers', deadlines: 'Deadlines', apply: 'Apply', second: 'Worth a second look', steps: 'Next steps',
@@ -232,8 +230,7 @@ export function renderToday(view) {
     el('button', { class: 'linkish', type: 'button', onclick: () => { for (const i of hidden) delete S.later[`${i.kind}:${i.ref}`]; saveMem(); hooksRender(); } }, 'Bring them back')) : null;
   // Saved items nobody processed yet are not rows (their people and events are already here once
   // they are processed): one line, with how to process them.
-  const waiting = zone.id === 'do' ? toProcess(d) : 0;
-  const processLine = waiting ? el('p', { class: 'snoozed processline' }, icon('lead'), el('span', {}, `${plural(waiting, 'saved lead')} to process: ${PROCESS_HINT}. `), el('a', { href: '#leads' }, 'Open Leads')) : null;
+  const processLine = zone.id === 'do' && tv.processLine ? el('p', { class: 'snoozed processline' }, icon('lead'), el('span', {}, `${tv.processLine}. `), el('a', { href: '#leads' }, 'Open Leads')) : null;
   if (processLine) main.append(processLine);
   if (!visible.length) { main.append(processLine ? el('span') : empty(EMPTY[zone.id](d)), snoozeLine); return; }
   if (zone.id !== 'do') { main.append(el('div', { class: 'tasks' }, visible.map((i) => taskRow(i, d.today))), snoozeLine); return; }
