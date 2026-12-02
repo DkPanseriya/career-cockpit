@@ -195,6 +195,7 @@ export function createCockpitServer({ folder = '', host = '127.0.0.1', port = DE
     }],
     ['POST', /^\/api\/undo$/, (m, b) => {
       const c = need();
+      if (!b.token) throw fail(400, 'Undo needs the token from the toast');
       const u = at.undo.get(String(b.token || ''));
       if (!u) throw fail(410, 'That change can no longer be undone here. Change it back by hand.');
       at.undo.delete(String(b.token));

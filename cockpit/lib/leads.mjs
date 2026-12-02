@@ -23,7 +23,7 @@ import { findState } from './careerops-read.mjs';
 import { addDays, isDay } from './dates.mjs';
 import { eventDay, eventStanding, readEvents, updateEvent } from './events.mjs';
 import { closePerson, ENDED, readPeople, readPlan, readStepMarks } from './people.mjs';
-import { applyStepMark, dayOffset, leadDay, parseActionPlan, planProgress } from './plan.mjs';
+import { applyStepMark, dayOffset, leadDay, parseActionPlan, planProgress, whenDay } from './plan.mjs';
 import { addDatedNote, checkPlanPath, cockpitDir, linksOf, planPathFor, readRows, updateRows, writePlanText } from './store.mjs';
 
 export const LEAD_STAGES = {
@@ -238,6 +238,7 @@ function ownInfo(o, ppl, today) {
       const base = firstDone(o.marks);
       dayOfIt = base ? addDays(base, rel) : '';
       move = base && dayOfIt <= today ? 'mine' : nx.mine ? 'later' : 'theirs';
+      if (base && dayOfIt < today) byNote = ` (was due ${dayOfIt})`;
     } else if (!nx.due && nx.planned && nx.mine && /\bby\b/i.test(nx.when)) {
       // "by 15 Jan 2027": the user's own step is Do now from a week before, and overdue once the day has passed.
       dayOfIt = nx.planned;
@@ -246,6 +247,17 @@ function ownInfo(o, ppl, today) {
     } else move = nx.mine ? (dayOfIt && dayOfIt > today ? 'later' : 'mine') : 'theirs';
   } else if (nextDate) move = nextDate <= today ? 'mine' : 'later';
   let item = null;
+  // The last dated step is the deadline. Passed while steps are still open, and no newer date set by the user:
+  // the lead asks for a decision instead of listing a step nobody can do any more.
+  const dates = (o.steps || []).map((s) => whenDay(s.when, today)).filter(Boolean).sort();
+  const deadline = dates[dates.length - 1] || '';
+  if (!shared && nx && deadline && deadline < today && !(nextDate && nextDate > today)) {
+    return {
+      plan: row.plan || '', nextDate, notes: row.notes || '', shared, move: 'mine', day: deadline, deadline,
+      item: { zone: 'do', group: 'decide', verb: 'Decide', day: deadline, why: `Deadline ${deadline} passed: close it or set a new date`, acts: ['lead-close-deadline', 'lead-later'], kind2: 'deadline-passed' },
+      progress: { total: progress.total, done: progress.done, skipped: progress.skipped, next: { n: nx.n, key: nx.key, title: nx.title, when: nx.when, mine: nx.mine } },
+    };
+  }
   if (move) {
     const mineNow = move === 'mine';
     if (nx) {

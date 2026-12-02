@@ -74,6 +74,8 @@ export const ACT = {
   park: ['Park', true, 'Closed, never sent: nothing counts as contacted'],
   keep: ['Keep', false, 'Keep the draft; ask again in 30 days'],
   'lead-step-done': ['Step done', true, 'Tick the step of the lead\'s own plan'],
+  'lead-close-deadline': ['Close', false, 'Close the lead: deadline passed (also ends its live people and watched events)'],
+  'lead-later': ['In 7 days', true, 'Set a new date a week out'],
   'lead-followed': ['Followed up', true, 'A dated note; next follow-up in a week'],
   registered: ['Registered', true, 'Set status Registered'],
   'not-this': ['Not this one', false, 'Set status Skipped'],
@@ -103,6 +105,8 @@ export function runAct(i, a) {
   if (i.kind === 'lead') {
     const id = encodeURIComponent(i.ref);
     if (a === 'lead-step-done') return call('POST', `/api/lead/${id}/step`, { step: i.stepKey, done: true }, `${who}: step done.`);
+    if (a === 'lead-close-deadline') return call('POST', `/api/lead/${id}/close`, { reason: 'Deadline passed' }, `${who}: closed, deadline passed.`);
+    if (a === 'lead-later') return call('PATCH', `/api/lead/${id}`, { next_date: addDays(S.data.today, 7) }, `${who}: new date in a week.`);
     if (a === 'lead-followed') return call('PATCH', `/api/lead/${id}`, { next_date: addDays(S.data.today, 7), note: 'followed up' }, `${who}: follow-up noted, next in a week.`);
   }
   if (i.kind === 'event') {

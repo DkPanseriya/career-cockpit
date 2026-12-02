@@ -280,3 +280,9 @@ test('leads: state carries them, the pane has what came of it, and the lead\'s o
   assert.equal((await req('GET', '/api/state')).json.leads.find((l) => l.id === 'c4').stage, 'open');
   assert.equal((await req('GET', '/api/search?q=fallback')).json.groups[0].id, 'lead');
 });
+
+test('undo without a token says what it needs', async () => {
+  const r = await req('POST', '/api/undo', { body: {} });
+  assert.equal(r.status, 400);
+  assert.match(r.json.error, /Undo needs the token from the toast/);
+});

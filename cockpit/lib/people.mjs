@@ -135,6 +135,8 @@ export function updatePerson({ dataRoot }, id, fields, today) {
   if (fields.draft) draftFile(dataRoot, fields.draft);
   if (fields.brief) fields.brief = checkBriefPath(fields.brief);
   return change(dataRoot, id, (row) => {
+    // They answered: a follow-up date from before the reply was for the silence, so it goes (unless the same update sets one).
+    if (TALKING.includes(fields.status) && !TALKING.includes(row.status) && fields.next_date === undefined && row.next_date && row.next_date <= today) row.next_date = '';
     for (const [k, v] of Object.entries(fields)) {
       if (k === 'id' || k === 'notes') continue;
       if (k === 'status' && v !== row.status) row.notes = addDatedNote(row.notes, today, `status ${v}`);

@@ -11,7 +11,7 @@ import { addDays } from '../lib/dates.mjs';
 import { closeLead, leadDetail, leadsFrom, leadsToProcess, leadStage, loadCockpit, markLeadStep, readLeadRows, reopenLead, saveLeadPlan, searchInstall, updateLead } from '../lib/index.mjs';
 import { personTrack, readStepMarks } from '../lib/people.mjs';
 import { dayOffset, isNoReplyStep, parseActionPlan, planProgress, whenDay } from '../lib/plan.mjs';
-import { readRows } from '../lib/store.mjs';
+import { readRows, updateRows } from '../lib/store.mjs';
 import { demoFolder, standIn, tmp, TODAY } from './fakes.mjs';
 
 const STATES = [{ id: 'applied', label: 'Applied', aliases: [], terminal: false }, { id: 'rejected', label: 'Rejected', aliases: [], terminal: true }];
@@ -416,6 +416,7 @@ test('3 and 7: a lead plan step "day N" is N days after its first done step; a d
   const due = one({ captures: [cap()], own: mkOwn(relPlan, done(addDays(TODAY, -8))) });
   assert.equal(due.own.day, addDays(TODAY, -1));
   assert.equal(due.own.item.zone, 'do', 'the nudge is due');
+  assert.match(due.own.item.why, /was due \d{4}-\d{2}-\d{2}/, 'a passed relative day is labelled like a passed "by" date');
   const byPlan = (d) => `## Action plan\n\n### 1. Submit the application\n- When: by ${d}\n`;
   const far = one({ captures: [cap()], own: mkOwn(byPlan('2026-12-20'), {}) });
   assert.equal(far.own.item.zone, 'wait');
@@ -423,7 +424,7 @@ test('3 and 7: a lead plan step "day N" is N days after its first done step; a d
   assert.equal(near.own.item.zone, 'do', 'five days out is within the week');
   assert.equal(near.own.item.day, '2026-11-20');
   assert.match(near.own.item.why, /by 2026-11-20/);
-  const late = one({ captures: [cap()], own: mkOwn(byPlan('2026-11-10'), {}) });
+  const late = one({ captures: [cap()], own: mkOwn(`${byPlan('2026-11-10')}\n### 2. Then the interview\n- When: by 2026-12-30\n`, {}) });
   assert.equal(late.own.item.zone, 'do');
   assert.match(late.own.item.why, /was due 2026-11-10/);
   assert.equal(late.own.item.day, '2026-11-10', 'a passed date stays on the row as overdue, not undated');
@@ -473,7 +474,7 @@ test('5 and 8: Today rows of leads use the lead subject; the process line is in 
   const c = loadCockpit({ dataRoot: dir, projectRoot: dir }, { today: TODAY, sync: false });
   const row = c.todayView.zones.flatMap((z) => z.items).find((i) => i.kind === 'lead');
   assert.equal(row.title, 'Ardelune Founders Fellowship', 'the event, not the note "Founder side of robotics?"');
-  assert.equal(row.status, '');
+  assert.equal(row.status, 'Open', 'the status column of a Waiting row is the lead\'s stage');
   assert.equal(c.todayView.processLine, "1 saved lead to process: say 'process my inbox' in Claude Code");
   assert.equal(c.todayView.toProcess, 1);
 });
@@ -499,4 +500,37 @@ test('9: cockpit start honours COCKPIT_TODAY', async () => {
     const st = await (await fetch(`${url}api/state`)).json();
     assert.equal(st.today, TODAY);
   } finally { child.kill(); }
+});
+
+test('1: setting Replied clears a follow-up date from before the reply', async () => {
+  const { updatePerson, readPeople } = await import('../lib/people.mjs');
+  const dir = demoFolder();
+  const ctx = { dataRoot: dir };
+  const id = 'P11'; // Matteo, In process, next date in two days
+  const date = readPeople(ctx).find((x) => x.id === id).next_date;
+  assert.ok(date);
+  assert.equal(updatePerson(ctx, id, { status: 'Replied' }, addDays(date, 1)).next_date, '', 'a date before the reply goes');
+  const q = updatePerson(ctx, 'P7', { status: 'Replied', next_date: '2026-12-20' }, TODAY);
+  assert.equal(q.next_date, '2026-12-20', 'a date set in the same update stays');
+});
+
+test('3: a plan whose deadline passed with steps open, and a watched event whose registration closed, ask for a decision', () => {
+  const steps = parseActionPlan('## Action plan\n\n### 1. Prepare\n- When: by 2026-11-05\n\n### 2. Submit\n- When: by 2026-11-10\n');
+  const mk = (nextDate) => new Map([['c1', { row: { item: 'c1', plan: 'plans/c1.md', next_date: nextDate, status: 'open', notes: '' }, steps, marks: new Map() }]]);
+  const l = one({ captures: [cap()], own: mk('') });
+  assert.equal(l.own.item.verb, 'Decide');
+  assert.equal(l.own.item.group, 'decide');
+  assert.equal(l.own.item.why, 'Deadline 2026-11-10 passed: close it or set a new date');
+  assert.deepEqual(l.own.item.acts, ['lead-close-deadline', 'lead-later']);
+  assert.equal(l.zone, 'do');
+  const later = one({ captures: [cap()], own: mk('2026-11-22') });
+  assert.notEqual(later.own.item.verb, 'Decide', 'a new date set by the user ends the question');
+  const dir = demoFolder();
+  const root2 = { dataRoot: dir, projectRoot: dir };
+  updateRows(dir, 'events', (rows) => { rows.find((e) => e.id === 'E3').deadline = '2026-11-10'; });
+  const c = loadCockpit(root2, { today: TODAY, sync: false });
+  const it = c.todayView.zones[0].items.find((i) => i.kind === 'event' && i.ref === 'E3');
+  assert.equal(it.verb, 'Decide');
+  assert.equal(it.day, '2026-11-10');
+  assert.match(it.why, /Registration deadline 2026-11-10 passed/);
 });

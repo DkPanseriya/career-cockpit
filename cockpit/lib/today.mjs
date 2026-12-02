@@ -118,12 +118,16 @@ function personItem(p, today) {
 // carry the same plan, so nothing is listed twice.
 function leadItem(l) {
   const it = l.own.item;
-  return item('lead', l.id, it.zone, it.group, it.verb, it.day, it.why, { title: l.title, status: '', acts: it.acts, stepKey: it.stepKey });
+  return item('lead', l.id, it.zone, it.group, it.verb, it.day, it.why, { title: l.title, status: l.stageLabel, acts: it.acts, stepKey: it.stepKey, kind2: it.kind2 });
 }
 
 function eventItem(e, today) {
   const base = { title: e.name, status: e.status, score: eventScore(e), city: e.city || '', type: e.type || '', date: e.date || '' };
   const standing = eventStanding(e, today);
+  // Still Watching with the registration deadline behind it and the event not over: a decision, with the deadline on the row.
+  if (e.status === 'Watching' && e.deadline && e.deadline < today && standing !== 'past') {
+    return item('event', e.id, 'do', 'decide', 'Decide', e.deadline, `Registration deadline ${e.deadline} passed: registered anyway, or skip it`, { ...base, acts: ['registered', 'not-this'], kind2: 'deadline-passed' });
+  }
   if (standing === 'register') {
     const closes = e.deadline || e.date;
     const sc = eventScore(e);
