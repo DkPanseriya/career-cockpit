@@ -124,6 +124,6 @@ Find the person (`cockpit state --json`, or `cockpit person show <id> --json` fo
 | "I will do step 2 on Monday" | `cockpit step <id> 2 --day <date>` |
 | "skip the email, we spoke on LinkedIn" | `cockpit step <id> <n> --skip` |
 | "that one is on them now" | `cockpit step <id> <n> --on-them` |
-| "no answer, close it" | `cockpit person close <id> --reason "No reply"` (other reasons: Not a fit, Role filled, Became an application, Referred me on, Talked, ended well) |
+| "no answer, close it" | `cockpit person close <id> --reason "No reply"` (other reasons: Not a fit, Role filled, Deadline passed, Became an application, Referred me on, Talked, ended well) |
 
 After a reply, offer the next step: a short answer to draft (shown to the user, never sent), or a plan step to add (`cockpit plan show <id>`, edit the text, `cockpit plan set <id> --file ...`; keep existing step titles so their ticks stay).

@@ -135,8 +135,8 @@ export function updatePerson({ dataRoot }, id, fields, today) {
   if (fields.draft) draftFile(dataRoot, fields.draft);
   if (fields.brief) fields.brief = checkBriefPath(fields.brief);
   return change(dataRoot, id, (row) => {
-    // They answered: a follow-up date from before the reply was for the silence, so it goes (unless the same update sets one).
-    if (TALKING.includes(fields.status) && !TALKING.includes(row.status) && fields.next_date === undefined && row.next_date && row.next_date <= today) row.next_date = '';
+    // They answered: a follow-up date set before the reply was for the silence, so it goes (unless the same update sets one).
+    if (TALKING.includes(fields.status) && !TALKING.includes(row.status) && fields.next_date === undefined && row.next_date) row.next_date = '';
     for (const [k, v] of Object.entries(fields)) {
       if (k === 'id' || k === 'notes') continue;
       if (k === 'status' && v !== row.status) row.notes = addDatedNote(row.notes, today, `status ${v}`);
@@ -298,6 +298,7 @@ export const CLOSE_REASONS = [
   { label: 'No reply', status: 'Dormant' },
   { label: 'Not a fit', status: 'Closed' },
   { label: 'Role filled', status: 'Closed' },
+  { label: 'Deadline passed', status: 'Closed' },
   { label: 'Became an application', status: 'Closed' },
   { label: 'Referred me on', status: 'Closed' },
   { label: 'Talked, ended well', status: 'Closed' },

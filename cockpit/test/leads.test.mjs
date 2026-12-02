@@ -449,7 +449,7 @@ test('4: closing a lead also ends its live people and watched events; --keep-row
   const c = loadCockpit(ctx, { today: TODAY, sync: false });
   assert.equal(c.todayView.zones.flatMap((z) => z.items).some((i) => i.kind === 'person' && i.ref === 'P1' && i.zone !== 'arch'), false);
   const c3 = closeLead(ctx, 'c3', 'Programme closed', TODAY);
-  assert.match(readRows(dir, 'people').find((p) => p.id === 'P14').notes, /closed: Role filled/);
+  assert.match(readRows(dir, 'people').find((p) => p.id === 'P14').notes, /closed: Deadline passed/);
   assert.deepEqual(c3.alsoClosed.people.sort(), ['P14', 'P15']);
 });
 
@@ -533,4 +533,22 @@ test('3: a plan whose deadline passed with steps open, and a watched event whose
   assert.equal(it.verb, 'Decide');
   assert.equal(it.day, '2026-11-10');
   assert.match(it.why, /Registration deadline 2026-11-10 passed/);
+});
+
+test('2: sent on day 0 (follow-up day 7), replied on day 2: the day-7 date is gone from the row and from the track', async () => {
+  const { addPerson, markSent, savePlan, updatePerson, readPeople, peopleWithTracks } = await import('../lib/people.mjs');
+  const { personDetail } = await import('../lib/detail.mjs');
+  const dir = demoFolder();
+  const ctx = { dataRoot: dir };
+  const a = addPerson(ctx, { name: 'Reply Rita', company: 'Q', link: 'https://people.example.test/rita' });
+  savePlan(ctx, a.row.id, '## Action plan\n\n### 1. Note\n- When: now\n\n### 2. Nudge\n- When: day 7, if no reply\n', TODAY);
+  assert.equal(markSent(ctx, a.row.id, TODAY).next_date, addDays(TODAY, 7));
+  const day2 = addDays(TODAY, 2);
+  const after = updatePerson(ctx, a.row.id, { status: 'Replied' }, day2);
+  assert.equal(after.next_date, '');
+  const d = personDetail({ dataRoot: dir, projectRoot: dir }, a.row.id, day2);
+  assert.equal(d.person.next_date, '');
+  assert.notEqual(d.track.due, addDays(TODAY, 7));
+  const kept = updatePerson(ctx, a.row.id, { status: 'Conversation', next_date: addDays(TODAY, 9) }, day2);
+  assert.equal(kept.next_date, addDays(TODAY, 9), 'a date set in the same update stays');
 });

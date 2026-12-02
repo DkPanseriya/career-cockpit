@@ -34,7 +34,7 @@ A person worth a message: a hiring manager, a recruiter, someone who posted a ro
 | updated | last change by the cockpit | date |
 | brief | the company brief | `briefs/<company-slug>.md` or empty; several people at one company share it |
 
-Status meaning: `Drafted` means a first message is written and nothing has gone out. A person is `In process` from the first thing that left the user's hands ("mark sent", or the first ticked plan step). `Dormant` is no reply (a late answer can wake it); `Closed` is ended for another reason (`Not a fit`, `Role filled`, `Became an application`, `Referred me on`, `Talked, ended well`); `Skipped` is not pursued. Nothing is closed automatically: a person contacted 30 or more days ago with nothing planned is shown as quiet and the user decides; two follow-ups without a reply is shown as left out.
+Status meaning: `Drafted` means a first message is written and nothing has gone out. A person is `In process` from the first thing that left the user's hands ("mark sent", or the first ticked plan step). `Dormant` is no reply (a late answer can wake it); `Closed` is ended for another reason (`Not a fit`, `Role filled`, `Deadline passed`, `Became an application`, `Referred me on`, `Talked, ended well`); `Skipped` is not pursued. Nothing is closed automatically: a person contacted 30 or more days ago with nothing planned is shown as quiet and the user decides; two follow-ups without a reply is shown as left out.
 
 ## plans/<name>.md
 
@@ -187,7 +187,7 @@ A saved item's own follow-up. Written only by the cockpit (the page and `cockpit
 | notes | dated notes: `next date <D>`, `closed: <reason>`, `reopened`, free text |
 | updated | last change |
 
-Close reasons: `Done`, `Not a fit`, `Deadline passed`, `Programme closed`, `Became an application`, `Other`. A lead closed here is Handled whatever its people and events say; reopening puts it back to Open. Closing also ends what is still live under the lead (unless `--keep-rows` / "Keep them open"): its people are closed with a mapped reason (Done: `Talked, ended well`; Became an application: `Became an application`; Not a fit and Other: `Not a fit`; Deadline passed and Programme closed: `Role filled`) and its events still only `Watching` become `Skipped` (a Registered or Going event stays). The pane names them before closing, and one Undo puts everything back. Today lists a lead's own plan step or `next_date` (Next step, Follow up) only when no person of that lead carries the same plan, so nothing is listed twice; a closed lead has no row on Today.
+Close reasons: `Done`, `Not a fit`, `Deadline passed`, `Programme closed`, `Became an application`, `Other`. A lead closed here is Handled whatever its people and events say; reopening puts it back to Open. Closing also ends what is still live under the lead (unless `--keep-rows` / "Keep them open"): its people are closed with a mapped reason (Done: `Talked, ended well`; Became an application: `Became an application`; Not a fit and Other: `Not a fit`; Deadline passed and Programme closed: `Deadline passed`) and its events still only `Watching` become `Skipped` (a Registered or Going event stays). The pane names them before closing, and one Undo puts everything back. Today lists a lead's own plan step or `next_date` (Next step, Follow up) only when no person of that lead carries the same plan, so nothing is listed twice; a closed lead has no row on Today.
 
 ## links.tsv
 

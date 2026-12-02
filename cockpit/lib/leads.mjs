@@ -322,9 +322,9 @@ export function updateLead({ dataRoot }, item, { next_date, note } = {}, today) 
   });
 }
 
-// The reason a person gets when their lead closes. Deadline passed and Programme closed read as the
-// position being gone ("Role filled"); Other has no better word than "Not a fit".
-export const PERSON_REASON = { Done: 'Talked, ended well', 'Became an application': 'Became an application', 'Not a fit': 'Not a fit', 'Deadline passed': 'Role filled', 'Programme closed': 'Role filled', Other: 'Not a fit' };
+// The reason a person gets when their lead closes. Deadline passed and Programme closed read as
+// the deadline having passed; Other has no better word than "Not a fit".
+export const PERSON_REASON = { Done: 'Talked, ended well', 'Became an application': 'Became an application', 'Not a fit': 'Not a fit', 'Deadline passed': 'Deadline passed', 'Programme closed': 'Deadline passed', Other: 'Not a fit' };
 
 /**
  * Close a lead. Unless keepRows, also ends what is still live under it: people are closed with the
