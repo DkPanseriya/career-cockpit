@@ -121,7 +121,11 @@ export function personPane(d) {
     quick: [
       flag ? el('p', { class: 'flagline' }, flag) : null,
       p.why ? el('p', { class: 'dim' }, p.why) : null,
-      p.next_step ? el('p', {}, el('span', { class: 'mute' }, 'Next: '), p.next_step) : null,
+      // With a plan, the next step is the plan's own: the next_step text was written when the person was
+      // found and goes stale once steps are ticked or they reply. Without a plan, that text is all there is.
+      steps.length
+        ? (t.plan?.next ? el('p', {}, el('span', { class: 'mute' }, 'Next: '), `Step ${t.plan.next.n}: ${t.plan.next.title}`) : null)
+        : p.next_step && open ? el('p', {}, el('span', { class: 'mute' }, 'Next: '), p.next_step) : null,
       section('Plan', steps.length
         ? el('ol', { class: 'qsteps' }, steps.map((s) => stepRow(p.id, s)))
         : d.planText ? el('pre', { class: 'plain' }, d.planText)
