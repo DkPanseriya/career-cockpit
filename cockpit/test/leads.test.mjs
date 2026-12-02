@@ -117,6 +117,18 @@ test('search finds a lead by its note, text, verdict or link', () => {
   assert.equal(item.status, 'Processed');
 });
 
+test('the title is the subject of the lead, not the note', () => {
+  const t = (o) => one({ captures: [cap({ note: 'my note', text: 'Saved text here', link: 'https://x.example.test/a/b?utm=1', ...o.cap })], ...o });
+  assert.equal(t({ people: [person()] }).title, 'Ada Example, X');
+  assert.equal(t({ people: [person(), person({ id: 'P2', name: 'Ben' }), person({ id: 'P3', name: 'Cy' })] }).title, 'Ada Example, X and 2 more');
+  assert.equal(t({ cap: { kind: 'event' }, events: [event()] }).title, 'Route Hack');
+  assert.equal(t({ cap: { kind: 'company' }, companies: [{ name: 'Lumenfeld', item: 'c1' }] }).title, 'Lumenfeld');
+  assert.equal(t({ cap: { kind: 'job', result: 'as #8' }, jobs: [{ num: 8, company: 'Co8', role: 'Engineer', status: 'Applied' }] }).title, 'Co8: Engineer');
+  assert.equal(t({ cap: { status: 'new' } }).title, 'Saved text here');
+  assert.equal(t({ cap: { status: 'new', text: '' } }).title, 'x.example.test/a/b');
+  assert.equal(t({}).note, 'my note');
+});
+
 test('demo: eight saved items, one per kind of outcome, and Today lists none of them twice', () => {
   const dir = demoFolder();
   const c = loadCockpit({ dataRoot: dir, projectRoot: dir }, { today: TODAY, sync: false });

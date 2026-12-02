@@ -56,7 +56,7 @@ export function renderLeads(view) {
   const cols = [
     { key: 'saved', label: 'Saved', w: '9%', get: (r) => r.l.saved },
     { key: 'kind', label: 'Kind', w: '8%', get: (r) => r.l.kind, cls: 'opt' },
-    { key: 'what', label: 'What you saved', w: '26%', get: (r) => r.l.title.toLowerCase() },
+    { key: 'what', label: 'Lead', w: '26%', get: (r) => r.l.title.toLowerCase() },
     { key: 'verdict', label: 'Verdict', w: '23%', cls: 'opt' },
     { key: 'stage', label: 'Stage', w: '10%', get: (r) => ['new', 'sent_back', 'open', 'handled', 'nothing'].indexOf(r.l.stage) },
     { key: 'next', label: 'Next step', w: '24%' },
@@ -85,7 +85,7 @@ export function renderLeads(view) {
       },
       el('td', {}, el('span', { class: 'mute' }, shortDate(l.saved, d.today))),
       el('td', { class: 'opt' }, l.kind ? KIND[l.kind] || l.kind : el('span', { class: 'mute' }, '·')),
-      el('td', {}, el('div', { class: 'cell2' }, el('div', { class: 'strong one', title: l.title }, l.title), el('div', { class: 's one' }, host(l.link) || l.source))),
+      el('td', {}, el('div', { class: 'cell2' }, el('div', { class: 'strong one', title: l.title }, l.title), l.note ? el('div', { class: 's one', title: l.note }, `Your note: ${l.note}`) : null, el('div', { class: 's one' }, host(l.link) || l.source))),
       el('td', { class: 'opt' }, l.verdict ? el('div', { class: 'one', title: l.verdict }, l.verdict) : el('span', { class: 'mute' }, fresh ? 'Not looked at' : '·')),
       el('td', {}, pill(l.stageLabel)),
       el('td', {}, el('div', { class: 'cell2' },

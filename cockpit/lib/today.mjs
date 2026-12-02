@@ -118,7 +118,7 @@ function personItem(p, today) {
 // carry the same plan, so nothing is listed twice.
 function leadItem(l) {
   const it = l.own.item;
-  return item('lead', l.id, it.zone, it.group, it.verb, it.day, it.why, { title: l.title, status: l.stageLabel, acts: it.acts, stepKey: it.stepKey });
+  return item('lead', l.id, it.zone, it.group, it.verb, it.day, it.why, { title: l.title, status: '', acts: it.acts, stepKey: it.stepKey });
 }
 
 function eventItem(e, today) {

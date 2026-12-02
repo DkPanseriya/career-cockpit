@@ -123,7 +123,7 @@ export function writeDemo(folder, today, { force = false } = {}) {
   writeTable(path.join(cockpit, 'captures.tsv'), CAPTURE_COLUMNS, [{
     id: 'c1', saved_at: `${D(4)}T07:42:10.000Z`, source: 'phone', link: JONAS_POST,
     text: 'Fernlicht Robotics is hiring a Perception Engineer in Munich. Detection and tracking for our warehouse robots, camera first, radar next. Small team, real hardware. Message me if this is you.',
-    note: 'my stack, and he posted it himself', status: 'processed', kind: 'person', verdict: 'Strong match: Munich, camera perception on embedded hardware, hiring manager posting himself.',
+    note: 'Matches my stack, and he posted it himself', status: 'processed', kind: 'person', verdict: 'Strong match: Munich, camera perception on embedded hardware, hiring manager posting himself.',
     next_step: 'Connection note to Jonas, then apply', result: 'people.tsv P1; career-ops evaluated the job as #5', queue: 'folder', remote_id: 'share-0412', also: '',
     written_back: 'yes', sent_to: `career-ops inbox ${D(4)}`, updated_at: `${D(4)}T19:10:00.000Z`,
   }, ...more]);

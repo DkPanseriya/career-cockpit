@@ -42,9 +42,30 @@ const oneLine = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 const sameLink = (a, b) => !!a && !!b && normaliseLink(a) === normaliseLink(b);
 
-/** A short title for a row: the user's note, else the start of the saved text, else the link. */
+/** The title of a lead not processed yet: the start of its saved text, else the link's host and path. */
 export function leadTitle(c) {
-  return clip(oneLine(c.note) || oneLine(c.text) || String(c.link || '').replace(/^https?:\/\/(www\.)?/, '') || c.id, 90);
+  return clip(oneLine(c.text) || String(c.link || '').replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, '') || c.id, 90);
+}
+
+/**
+ * The subject of a processed lead, from what came of it (the kind says which to prefer): a person
+ * is "<name>, <company>" (and N more), an event its name, a company its name, a job "<company>: <role>".
+ * Falls back to the saved text.
+ */
+export function leadSubject(c, { people = [], events = [], companies = [], jobs = [] }) {
+  const who = () => {
+    const p = people[0];
+    if (!p) return '';
+    const base = [p.name, p.company].filter(Boolean).join(', ');
+    return base && people.length > 1 ? `${base} and ${people.length - 1} more` : base;
+  };
+  const parts = {
+    person: who, event: () => events[0]?.name || '', company: () => companies[0]?.name || '',
+    job: () => (jobs[0] ? `${jobs[0].company}: ${jobs[0].role}` : ''),
+  };
+  const order = [c.kind, 'person', 'event', 'company', 'job'].filter((k) => parts[k]);
+  for (const k of order) { const t = parts[k](); if (t) return clip(t, 90); }
+  return leadTitle(c);
 }
 
 /** The stage of a capture row, given what it produced (`live` and `kept` are counts). */
@@ -180,7 +201,7 @@ export function leadsFrom({ captures = [], people = [], events = [], companies =
 
     return {
       id: c.id, saved: day(c.saved_at), source: c.source || '', link: c.link || '', text: c.text || '', note: c.note || '',
-      title: leadTitle(c), status: c.status || 'new', stage, stageLabel: LEAD_STAGES[stage], kind: c.kind || '', verdict: c.verdict || '',
+      title: c.status === 'new' || c.status === 'sent_back' ? leadTitle(c) : leadSubject(c, { people: ppl, events: evs, companies: cos, jobs: jobsOf }), status: c.status || 'new', stage, stageLabel: LEAD_STAGES[stage], kind: c.kind || '', verdict: c.verdict || '',
       nextStep: c.next_step || '', result: c.result || '', sentTo: c.sent_to || '',
       zone, view, verb, why, closed, own: mine0 ? { ...mine0, closed, item: closed ? null : mine0.item } : closed ? { closed, notes: o.row.notes || '', plan: o.row.plan || '', nextDate: o.row.next_date || '', item: null } : null,
       people: ppl.map(({ label, brief, draft, ...p }) => p), events: evs, companies: cos, jobs: jobsOf, handoff, files, next,
