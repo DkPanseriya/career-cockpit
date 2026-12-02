@@ -2,7 +2,7 @@
 
 **career-ops is set** (`careerOps` is not null in `capture config --json`):
 
-1. `capture send-job <id>`. It hands the link, with the user's note, to career-ops' own inbox and checks that it arrived. If it fails, stop on this item and tell the user what it printed.
+1. `capture send-job <id>`; when the saved item is a post that names the posting, `capture send-job <id> --link <posting URL>` (without `--link` it refuses a post link and lists the links in the text). It hands the link, with the user's note, to career-ops' own inbox and checks that it arrived. If it fails, stop on this item and tell the user what it printed.
 2. Do not evaluate the job yourself and do not imitate career-ops' report. career-ops evaluates it when its inbox is processed.
 3. `capture done <id> --kind job --verdict "Handed to career-ops for a full evaluation." --next "Open career-ops in Claude Code and ask it to work through its inbox; the report follows." --result "career-ops inbox"`. If the user's note asks something the posting answers plainly (a deadline, a city), add it to the verdict.
 

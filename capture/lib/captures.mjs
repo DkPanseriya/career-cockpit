@@ -16,7 +16,7 @@ import { normaliseLink } from './link.mjs';
 import { readTable, updateTable } from './tsv.mjs';
 
 export const COLUMNS = ['id', 'saved_at', 'source', 'link', 'text', 'note', 'status', 'kind', 'verdict', 'next_step', 'result',
-  'queue', 'remote_id', 'also', 'written_back', 'sent_to', 'updated_at'];
+  'queue', 'remote_id', 'also', 'written_back', 'sent_to', 'updated_at', 'sent_link'];
 export const KINDS = ['job', 'person', 'event', 'company', 'other'];
 export const STATUSES = ['new', 'processed', 'sent_back'];
 
@@ -114,10 +114,10 @@ export function markWritten(dataDir, id) {
   });
 }
 
-export function markSent(dataDir, id, to) {
+export function markSent(dataDir, id, to, link = '') {
   updateCaptures(dataDir, (rows) => {
     const row = rows.find((r) => r.id === id);
-    if (row) Object.assign(row, { sent_to: to, updated_at: now() });
+    if (row) Object.assign(row, { sent_to: to, sent_link: link || row.sent_link || '', updated_at: now() });
   });
 }
 

@@ -86,7 +86,7 @@ for (const r of recs) {
   const dup = data.find((d) => d[col('company')].toLowerCase() === r.company.toLowerCase() && d[col('role')].toLowerCase() === r.role.toLowerCase());
   if (dup) { console.log('1 already in the tracker (#' + dup[0] + ')'); continue; }
   const notes = ['imported from ' + path.basename(csvPath), r.notes, col('location') < 0 ? r.location : ''].filter(Boolean).join('; ');
-  const cell = { '#': String(++max), date: r['date applied'], company: r.company, via: '—', role: r.role, score: 'N/A', status: r.status, pdf: '❌', report: '—', notes, location: r.location || '', url: r.url || '' };
+  const cell = { '#': String(++max), date: r['date applied'], company: r.company, via: '—', role: r.role, score: 'N/A', status: r.status, pdf: '❌', report: '—', notes, location: r.location || '', url: r.url ? '[' + new URL(r.url).host + '](' + r.url + ')' : '' };
   add.push('| ' + head.map((k) => cell[k] ?? '').join(' | ') + ' |');
 }
 if (!confirm) { console.log('Preview: ' + add.length + ' to add'); process.exit(0); }

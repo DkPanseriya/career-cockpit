@@ -201,7 +201,7 @@ Files in your data folder (`capture config` shows where):
 
 | File | What |
 |---|---|
-| `captures.tsv` | every item you shared, with its kind, verdict, next step and result |
+| `captures.tsv` | every item you shared, with its kind, verdict, next step and result; `sent_to` says a job was handed to career-ops and `sent_link` is the posting URL actually handed over (not always the item's own link: a hiring post names its posting) |
 | `people.tsv` | name, role, company, link, why, next step, next date, draft |
 | `events.tsv` | name, date, city, fee, entry, deadline, link, verified |
 | `companies-seen.tsv` | name, link, one line |
@@ -215,7 +215,7 @@ All are plain tab-separated text, readable in any spreadsheet program. With care
 capture pull                     copy new items from your queue(s)
 capture list [--all] [--json]    what is waiting
 capture done <id> --kind <job|person|event|company|other> --verdict "..." --next "..." [--result "..."]
-capture send-job <id>            hand a job link to career-ops' inbox (checks that it arrived)
+capture send-job <id> [--link <posting>]   hand a job link to career-ops' inbox (checks that it arrived); a post that names a posting needs --link
 capture add <link or text> [--note "..."]
 capture row <people|events|companies> --<field> <value> ... [--replace]
 capture config [--json]

@@ -4,6 +4,21 @@
 
 const TRACKING = /^(utm_\w+|trk|trkInfo|trackingId|refId|lipi|si|rcm|fbclid|gclid|gh_src|mc_cid|mc_eid|igshid|ref|src|originalSubdomain|lici|midToken|midSig|eid|otpToken)$/i;
 
+/** The URL in a cell: career-ops' import-tracker writes it as markdown, `[host](https://...)`. Other text is returned as it is. */
+export function plainUrl(cell) {
+  const s = String(cell || '').trim();
+  const md = s.match(/\]\((https?:\/\/[^)\s]+)\)/i) || s.match(/^<(https?:\/\/[^>\s]+)>$/i);
+  return md ? md[1] : s;
+}
+
+/** Every http(s) link in a text, in order, without trailing punctuation. */
+export function allLinks(text) {
+  return [...String(text || '').matchAll(/https?:\/\/[^\s<>"')\]]+/g)].map((m) => m[0].replace(/[,.;!?]+$/, ''));
+}
+
+/** A link to a post, not to a page about a job (a LinkedIn post, a tweet, a feed update). */
+export const isPostLink = (u) => /\/(posts?|status|statuses|feed\/update|pulse)\//i.test(String(u || ''));
+
 export function firstLink(text) {
   const m = String(text || '').match(/https?:\/\/[^\s<>"']+/);
   return m ? m[0].replace(/[),.;!?]+$/, '') : '';
@@ -11,7 +26,7 @@ export function firstLink(text) {
 
 /** The same page shared twice is one item, whatever tracking the sharing app appended. */
 export function normaliseLink(link) {
-  const s = String(link || '').trim();
+  const s = plainUrl(link);
   const m = s.match(/^(https?):\/\/([^/?#]+)([^?#]*)(\?[^#]*)?(#.*)?$/i);
   if (!m) return s;
   const host = m[2].toLowerCase().replace(/^www\./, '').replace(/^[a-z]{2}\.linkedin\.com$/, 'linkedin.com');

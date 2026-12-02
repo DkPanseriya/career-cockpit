@@ -174,6 +174,7 @@ export function runRecord(cmd, argv, { ctx, today }) {
       const lines = [`${l.id} ${l.title}`, `Stage: ${l.stageLabel}${l.verdict ? `. ${l.verdict}` : ''}`,
         ...l.people.map((p) => `  person ${p.id} ${p.name}, ${p.status}`), ...l.events.map((e) => `  event ${e.id} ${e.name}, ${e.status}`),
         ...l.companies.map((x) => `  company ${x.name}`), ...l.jobs.map((j) => `  job #${j.num} ${j.company}: ${j.role}, ${j.status}`),
+        ...(l.sentTo ? [`Handoff: ${l.sentTo}${l.sentLink ? ` (${l.sentLink})` : ''}${l.handoff ? `. ${l.handoff}, no tracker row yet` : ''}`] : []),
         ...(l.nextStep ? [`Next (from the saved item): ${l.nextStep}`] : []),
         ...(l.own ? [`Own plan: ${l.own.plan || 'none'}${l.own.progress?.next ? `, next step ${l.own.progress.next.n} "${l.own.progress.next.title}"${l.own.progress.next.when ? ` (${l.own.progress.next.when})` : ''}` : ''}, next day ${l.own.day || l.own.nextDate || 'none'}${l.closed ? ', closed' : ''}`] : []),
         ...d.steps.map((s) => `  ${s.done ? '[x]' : s.skipped ? '[-]' : '[ ]'} ${s.n}. ${s.title}${s.when ? ` (${s.when})` : ''}${s.next ? '  <- next' : ''}`)];

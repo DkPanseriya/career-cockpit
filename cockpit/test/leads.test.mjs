@@ -552,3 +552,62 @@ test('2: sent on day 0 (follow-up day 7), replied on day 2: the day-7 date is go
   const kept = updatePerson(ctx, a.row.id, { status: 'Conversation', next_date: addDays(TODAY, 9) }, day2);
   assert.equal(kept.next_date, addDays(TODAY, 9), 'a date set in the same update stays');
 });
+
+// ------------------------------------------------------------------ the job path, end to end
+
+test('the job path: a post names a posting, send-job hands over the posting, import-tracker writes a markdown URL cell, and the lead finds the job', async () => {
+  const { addAppliedJob } = await import('../lib/careerops-write.mjs');
+  const { writeTable } = await import('../../capture/lib/tsv.mjs');
+  const { COLUMNS } = await import('../../capture/lib/captures.mjs');
+  const { readTracker } = await import('../lib/careerops-read.mjs');
+  const dir = standIn();
+  const t = path.join(dir, 'data', 'applications.md');
+  fs.writeFileSync(t, fs.readFileSync(t, 'utf8').replace('| Location |', '| Location | URL |'));
+  const posting = 'https://jobs.example.test/vellmar/ml-engineer-munich';
+  const r = addAppliedJob({ dataRoot: dir, projectRoot: dir, company: 'Vellmar', role: 'ML Engineer', link: posting });
+  assert.match(fs.readFileSync(t, 'utf8'), /\[jobs\.example\.test\]\(https:\/\/jobs\.example\.test\/vellmar\/ml-engineer-munich\)/, 'written as a markdown link');
+  assert.equal(readTracker({ dataRoot: dir }).rows.find((x) => x.num === r.num).url, posting, 'read back as the plain URL');
+  const post = 'https://people.example.test/kai-vellmar/posts/hiring-ml';
+  const rows = [
+    { id: 'c11', saved_at: TODAY + 'T08:00:00.000Z', source: 'phone', link: post, text: 'We hire an ML engineer: ' + posting + ' Write to me.', note: 'Worth a look', status: 'processed', kind: 'job', verdict: 'v', next_step: 'n', sent_to: 'career-ops inbox ' + TODAY, sent_link: posting },
+    { id: 'c12', saved_at: TODAY + 'T08:00:00.000Z', source: 'phone', link: post, text: 'Again: ' + posting, note: '', status: 'processed', kind: 'job', verdict: 'v', next_step: 'n', sent_to: 'career-ops inbox ' + TODAY },
+    { id: 'c13', saved_at: TODAY + 'T08:00:00.000Z', source: 'phone', link: posting + '?utm_source=x', text: '', note: '', status: 'processed', kind: 'job', verdict: 'v', next_step: 'n', sent_to: 'career-ops inbox ' + TODAY },
+  ];
+  writeTable(path.join(dir, 'data', 'cockpit', 'captures.tsv'), COLUMNS, rows);
+  const c = loadCockpit({ dataRoot: dir, projectRoot: dir }, { today: TODAY, sync: false });
+  const by = Object.fromEntries(c.leads.map((l) => [l.id, l]));
+  assert.deepEqual(by.c11.jobs.map((j) => [j.num, j.via]), [[r.num, 'the link handed to career-ops']]);
+  assert.deepEqual(by.c12.jobs.map((j) => [j.num, j.via]), [[r.num, 'a link in its text']]);
+  assert.deepEqual(by.c13.jobs.map((j) => [j.num, j.via]), [[r.num, 'its link']], 'tracking parameters do not matter');
+  assert.equal(by.c11.handoff, '');
+  assert.equal(by.c11.sentLink, posting);
+  assert.equal(readTracker({ dataRoot: dir }).rows.length, 46);
+});
+
+test('3 and 4: a handoff nobody evaluated waits in the inbox, then asks for a decision after 7 days; a terminal job ends the lead', () => {
+  const c0 = (o) => cap({ kind: 'job', link: 'https://jobs.example.test/never', sent_to: 'career-ops inbox 2026-11-10', ...o });
+  const fresh = one({ captures: [c0({ sent_to: 'career-ops inbox 2026-11-12' })] });
+  assert.equal(fresh.why, "Waiting in career-ops' inbox: run its evaluation there");
+  assert.equal(fresh.todayItem, null);
+  assert.equal(fresh.zone, 'wait');
+  const stale = one({ captures: [c0({ sent_to: 'career-ops inbox 2026-11-05' })] });
+  assert.equal(stale.zone, 'do');
+  assert.equal(stale.todayItem.verb, 'Decide');
+  assert.equal(stale.todayItem.why, 'Handed to career-ops 10 days ago, not evaluated yet: evaluate it, or close the lead');
+  const older = one({ captures: [c0({ sent_to: 'career-ops inbox 2026-11-01' })] });
+  assert.equal(older.todayItem.why, 'Handed to career-ops 14 days ago, not evaluated yet: evaluate it, or close the lead');
+  assert.deepEqual(older.todayItem.acts, ['lead-close-handoff']);
+  assert.equal(older.todayItem.kind2, 'handoff-stale');
+  const done = one({ captures: [c0({ sent_to: 'career-ops inbox 2026-11-01', sent_link: 'https://jobs.example.test/never' })], jobs: [{ num: 3, company: 'Co', role: 'R', status: 'Rejected', score: 3, followUp: '' }], trackerRows: [{ num: 3, url: 'https://jobs.example.test/never' }] });
+  assert.equal(done.stage, 'handled');
+  assert.equal(done.todayItem, null);
+});
+
+test('cli: lead show prints the handoff line', async () => {
+  const { writeTable } = await import('../../capture/lib/tsv.mjs');
+  const { COLUMNS } = await import('../../capture/lib/captures.mjs');
+  const dir = standIn();
+  writeTable(path.join(dir, 'data', 'cockpit', 'captures.tsv'), COLUMNS, [{ id: 'c11', saved_at: '2026-11-01T08:00:00.000Z', link: 'https://people.example.test/x/posts/y', text: 't', status: 'processed', kind: 'job', verdict: 'v', next_step: 'n', sent_to: 'career-ops inbox 2026-11-01', sent_link: 'https://jobs.example.test/p' }]);
+  const out = await new Promise((resolve) => execFile(process.execPath, [BIN, 'lead', 'show', 'c11'], { env: { ...process.env, CAREER_OPS_DIR: dir, CAREER_COCKPIT_HOME: home, COCKPIT_TODAY: TODAY }, encoding: 'utf8', windowsHide: true }, (e, so) => resolve(so)));
+  assert.match(out, /Handoff: career-ops inbox 2026-11-01 \(https:\/\/jobs\.example\.test\/p\)\. sent to career-ops' inbox, no tracker row yet/);
+});

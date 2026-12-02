@@ -150,3 +150,37 @@ test('row adds people, events and companies once, by link or name', async () => 
   const bad = await add(['people', '--colour', 'blue', '--name', 'x']);
   assert.match(bad.stderr, /people has no field colour/);
 });
+
+test('send-job: a post link is refused when its text names a posting, --link hands over the posting and records it', async () => {
+  const co = fakeCareerOps();
+  const home = tmp('home');
+  writeConfig(home, { queues: {}, careerOps: co });
+  const post = 'https://people.example.test/kai/posts/hiring';
+  const posting = 'https://jobs.example.test/vellmar/ml-engineer-munich';
+  await runCli(home, ['add', `${post} We hire an ML engineer, see ${posting} and https://vellmar.example.test/about`]);
+  const refused = await runCli(home, ['send-job', 'c1']);
+  assert.equal(refused.code, 1);
+  assert.match(refused.stderr, /c1's link is a post; pass --link <posting>; found: https:\/\/jobs\.example\.test\/vellmar\/ml-engineer-munich, https:\/\/vellmar\.example\.test\/about/);
+  assert.equal(pending(co).length, 0);
+  assert.equal((await runCli(home, ['send-job', 'c1', '--link', 'not a url'])).code, 1);
+  const ok = await runCli(home, ['send-job', 'c1', '--link', posting + '?utm_source=x']);
+  assert.equal(ok.code, 0, ok.stderr);
+  assert.match(pending(co)[0].text, /evaluate https:\/\/jobs\.example\.test\/vellmar\/ml-engineer-munich/);
+  const row = readCaptures(path.join(co, 'data', 'cockpit'))[0];
+  assert.equal(row.sent_link, posting);
+  assert.match(row.sent_to, /^career-ops inbox/);
+});
+
+test('send-job: a post that names no posting is still handed over as before; a job page is not a post', async () => {
+  const co = fakeCareerOps();
+  const home = tmp('home');
+  writeConfig(home, { queues: {}, careerOps: co });
+  await runCli(home, ['add', 'https://people.example.test/kai/posts/hiring-2', '--note', 'no posting named']);
+  assert.equal((await runCli(home, ['send-job', 'c1'])).code, 0);
+  const { plainUrl, normaliseLink, isPostLink } = await import('../lib/link.mjs');
+  assert.equal(plainUrl('[jobs.example.test](https://jobs.example.test/a/b?utm_source=x)'), 'https://jobs.example.test/a/b?utm_source=x');
+  assert.equal(normaliseLink('[jobs.example.test](https://jobs.example.test/a/b/?utm_source=x)'), 'https://jobs.example.test/a/b');
+  assert.equal(isPostLink('https://www.linkedin.com/jobs/view/4012345678/'), false);
+  assert.equal(isPostLink('https://www.linkedin.com/posts/kai_hiring-123'), true);
+  assert.equal(isPostLink('https://www.linkedin.com/feed/update/urn:li:activity:1/'), true);
+});

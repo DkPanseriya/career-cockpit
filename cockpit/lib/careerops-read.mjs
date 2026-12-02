@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { inboxFile, inboxLines } from '../../capture/lib/careerops.mjs';
+import { plainUrl } from '../../capture/lib/link.mjs';
 import { isDay } from './dates.mjs';
 import { isInside } from './store.mjs';
 import { parseListOfMaps } from './yaml-lite.mjs';
@@ -83,7 +84,7 @@ export function parseTracker(text, file = '') {
       reportPath: target && file ? path.resolve(path.dirname(file), target) : '',
       notes: get('notes'),
       via: get('via'),
-      url: get('url', 'job url', 'link'),
+      url: plainUrl(get('url', 'job url', 'link')),
       location: get('location'),
       cells,
     });

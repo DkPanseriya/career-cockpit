@@ -27,4 +27,4 @@
 
 Never send the message, connect, follow or comment. The user does that.
 
-If the post links to job postings, also take each one through [job.md](job.md) as part of this item, and list them in `--result`: that is the fourth part, the role, handed to career-ops. Without a posting, the verdict says in one sentence what the role is and whether it fits.
+If the post links to job postings, also take each one through [job.md](job.md) (hand over the posting with `capture send-job <id> --link <posting URL>`: the item's own link is the post) as part of this item, and list them in `--result`: that is the fourth part, the role, handed to career-ops. Without a posting, the verdict says in one sentence what the role is and whether it fits.

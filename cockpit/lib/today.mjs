@@ -117,8 +117,8 @@ function personItem(p, today) {
 // A lead's own plan step or follow-up date (lib/leads.mjs ownInfo): only leads whose people do not
 // carry the same plan, so nothing is listed twice.
 function leadItem(l) {
-  const it = l.own.item;
-  return item('lead', l.id, it.zone, it.group, it.verb, it.day, it.why, { title: l.title, status: l.stageLabel, acts: it.acts, stepKey: it.stepKey, kind2: it.kind2 });
+  const it = l.todayItem;
+  return item('lead', l.id, it.zone, it.group, it.verb, it.day, it.why, { title: l.title, status: l.stageLabel, acts: it.acts, stepKey: it.stepKey, kind2: it.kind2, since: it.since || '' });
 }
 
 function eventItem(e, today) {
@@ -149,7 +149,7 @@ const byDay = (a, b) => String(a.day || '9999').localeCompare(String(b.day || '9
  */
 export function todayModel({ jobs = [], people = [], events = [], leads = [], states, today, threshold = APPLY_THRESHOLD }) {
   const all = [
-    ...leads.filter((l) => l.own?.item).map((l) => leadItem(l)),
+    ...leads.filter((l) => l.todayItem).map((l) => leadItem(l)),
     ...jobs.map((j) => jobItem(j, states, today, threshold)),
     ...people.map((p) => personItem(p, today)),
     ...events.map((e) => eventItem(e, today)),

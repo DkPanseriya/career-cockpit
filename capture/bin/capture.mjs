@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { addLocal, KINDS, markSent, openItems, readCaptures } from '../lib/captures.mjs';
 import { alreadyQueued, queueInCareerOps } from '../lib/careerops.mjs';
 import { configFile, connectedQueues, loadConfig, redacted, resolvePaths, saveConfig, setValue, SETTABLE_KEYS } from '../lib/config.mjs';
-import { firstLink } from '../lib/link.mjs';
+import { allLinks, firstLink, isPostLink, normaliseLink } from '../lib/link.mjs';
 import { queuesFrom } from '../lib/queues.mjs';
 import { addRecord, TABLES } from '../lib/records.mjs';
 import { done, pull } from '../lib/sync.mjs';
@@ -18,7 +18,7 @@ const HELP = `capture: your saved links and posts, on the laptop
   capture done <id> --kind <kind> --verdict "<text>" --next "<text>" [--result "<text>"]
                                   record the outcome and write it back to the queue
                                   kinds: ${KINDS.join(', ')}
-  capture send-job <id>           hand a job link to career-ops' own inbox
+  capture send-job <id> [--link <posting url>]           hand a job link to career-ops' own inbox
   capture add <link or text> [--note "<text>"]
                                   save something typed at the desk
   capture row <${Object.keys(TABLES).join('|')}> --<field> <value> ... [--replace] [--json]
@@ -145,17 +145,28 @@ export async function main(argv) {
     if (!paths.careerOps) throw new Error('career-ops is not set. Set it with: capture config set careerOps <career-ops folder>. Without it, sort the job yourself.');
     const row = readCaptures(dataDir).find((r) => r.id === id);
     if (!row) throw new Error(`No item ${id}. Run "capture list" to see the ids.`);
-    const link = row.link || firstLink(row.text);
+    let link = '';
+    if (flags.link !== undefined) {
+      link = str(flags.link);
+      if (!/^https?:\/\/\S+$/i.test(link)) throw new Error('--link needs the posting URL (http:// or https://)');
+    } else {
+      link = row.link || firstLink(row.text);
+      // A hiring post names the posting; sending the post would have career-ops evaluate the wrong page.
+      if (row.link && isPostLink(row.link)) {
+        const found = allLinks(row.text).filter((u) => normaliseLink(u) !== normaliseLink(row.link));
+        if (found.length) throw new Error(`${id}'s link is a post; pass --link <posting>; found: ${[...new Set(found)].join(', ')}`);
+      }
+    }
     if (!link) throw new Error(`${id} has no link. career-ops' inbox needs a link to evaluate.`);
     if (row.sent_to && !flags.again) { out(`${id} was already handed to ${row.sent_to}. Nothing queued again.`); return 0; }
     if (alreadyQueued(paths.careerOps.dataRoot, link) && !flags.again) {
-      markSent(dataDir, id, `career-ops inbox (found there ${new Date().toISOString().slice(0, 10)})`);
+      markSent(dataDir, id, `career-ops inbox (found there ${new Date().toISOString().slice(0, 10)})`, normaliseLink(link));
       out(`${id}: career-ops' inbox already has this link. Nothing queued again.`);
       return 0;
     }
     const note = row.note ? ` (note: ${row.note.replace(/\s+/g, ' ').slice(0, 300)})` : '';
     const r = queueInCareerOps({ projectRoot: paths.careerOps.projectRoot, dataRoot: paths.careerOps.dataRoot, text: `evaluate ${link}${note}`, mustContain: link });
-    markSent(dataDir, id, `career-ops inbox ${new Date().toISOString().slice(0, 10)}`);
+    markSent(dataDir, id, `career-ops inbox ${new Date().toISOString().slice(0, 10)}`, normaliseLink(link));
     if (json) out(JSON.stringify({ id, link, inbox: r.file, pending: r.pending }, null, 2));
     else out(`${id}: queued in career-ops' inbox (${r.pending} pending there). career-ops evaluates it when its inbox is processed.`);
     return 0;

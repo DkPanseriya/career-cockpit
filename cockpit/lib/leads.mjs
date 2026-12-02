@@ -17,10 +17,10 @@
 // tracker row yet (it is waiting in career-ops' inbox).
 import path from 'node:path';
 import { COLUMNS } from '../../capture/lib/captures.mjs';
-import { normaliseLink } from '../../capture/lib/link.mjs';
+import { allLinks, normaliseLink } from '../../capture/lib/link.mjs';
 import { readTable } from '../../capture/lib/tsv.mjs';
 import { findState } from './careerops-read.mjs';
-import { addDays, isDay } from './dates.mjs';
+import { addDays, daysBetween, isDay } from './dates.mjs';
 import { eventDay, eventStanding, readEvents, updateEvent } from './events.mjs';
 import { closePerson, ENDED, readPeople, readPlan, readStepMarks } from './people.mjs';
 import { applyStepMark, dayOffset, leadDay, parseActionPlan, planProgress, whenDay } from './plan.mjs';
@@ -30,6 +30,7 @@ export const LEAD_STAGES = {
   new: 'Not looked at', sent_back: 'Sent back', open: 'Open', handled: 'Handled', nothing: 'Nothing kept',
 };
 export const LEADS_FILE = 'captures.tsv';
+export const HANDOFF_DAYS = 7;
 export const PROCESS_HINT = "say 'process my inbox' in Claude Code";
 
 /** The saved items as written by capture (empty when there is no file). */
@@ -138,12 +139,21 @@ export function leadsFrom({ captures = [], people = [], events = [], companies =
       if (!j || found.has(num)) return;
       found.set(num, { num, company: j.company, role: j.role, status: j.status, score: j.score, via, live: !terminal(j.status) });
     };
-    for (const [num, urls] of rowUrls) if (urls.some((u) => sameLink(u, c.link))) add(num, 'its link');
+    // By the link actually handed to career-ops first, then the item's own link, then the links its text names.
+    const tiers = [[[c.sent_link], 'the link handed to career-ops'], [[c.link], 'its link'], [allLinks(c.text), 'a link in its text']];
+    for (const [cands, via] of tiers) {
+      for (const cand of cands.filter(Boolean)) for (const [num, urls] of rowUrls) if (urls.some((u) => sameLink(u, cand))) add(num, via);
+      if (found.size) break;
+    }
     for (const m of String(c.result || '').matchAll(/(?:\bas\s+#|\brow\s+#?|\btracker\s+#)(\d+)/gi)) add(Number(m[1]), 'the result names it');
     for (const p of ppl) for (const l of linksOf(links, `person:${p.id}`)) if (l.ref.startsWith('job:')) add(Number(l.ref.slice(4)), `linked to ${p.name || p.id}`);
     const jobsOf = [...found.values()];
     // Handed over but no row to show: it waits in career-ops' inbox for its evaluation.
     const handoff = c.sent_to && !jobsOf.length ? "sent to career-ops' inbox" : '';
+    // Nobody evaluated it for a week: the user decides (evaluate it there, or close the lead).
+    const handedOn = (/\d{4}-\d{2}-\d{2}/.exec(c.sent_to || '') || [])[0] || day(c.updated_at);
+    const handoffAge = handoff && handedOn ? daysBetween(handedOn, today) : 0;
+    const handoffStale = !!handoff && handoffAge >= HANDOFF_DAYS;
 
     const files = [];
     const seen = new Set();
@@ -175,6 +185,7 @@ export function leadsFrom({ captures = [], people = [], events = [], companies =
         const it = itemOf('job', j.num);
         return { kind: 'job', ref: j.num, day: jobByNum.get(j.num)?.followUp || '', text: `${j.company}: ${it?.why || j.status}`, mine: !!it, verb: it?.verb || '' };
       }),
+      ...(handoffStale && !closed ? [{ kind: 'lead', ref: c.id, day: handedOn, text: `Handed to career-ops ${handoffAge} days ago, not evaluated yet: evaluate it, or close the lead`, mine: true, verb: 'Decide' }] : []),
       ...(ownLive ? [{ kind: 'lead', ref: c.id, day: mine0.item.day, text: mine0.item.why, mine: mine0.item.zone === 'do', verb: mine0.item.verb }] : []),
     ];
     const pool = cands.some((x) => x.mine) ? cands.filter((x) => x.mine) : cands;
@@ -192,7 +203,7 @@ export function leadsFrom({ captures = [], people = [], events = [], companies =
     } else if (stage === 'open') {
       if (next?.mine) { zone = 'do'; view = 'next'; verb = first.verb || 'Next step'; why = next.text; } else {
         zone = 'wait'; view = 'onthem';
-        why = next ? next.text : handoff ? "Waiting in career-ops' inbox for its evaluation" : 'Waiting on them';
+        why = next ? next.text : handoff ? "Waiting in career-ops' inbox: run its evaluation there" : 'Waiting on them';
       }
     } else {
       zone = 'arch'; view = stage === 'nothing' ? 'nothing' : 'handled';
@@ -202,7 +213,8 @@ export function leadsFrom({ captures = [], people = [], events = [], companies =
     return {
       id: c.id, saved: day(c.saved_at), source: c.source || '', link: c.link || '', text: c.text || '', note: c.note || '',
       title: c.status === 'new' || c.status === 'sent_back' ? leadTitle(c) : leadSubject(c, { people: ppl, events: evs, companies: cos, jobs: jobsOf }), status: c.status || 'new', stage, stageLabel: LEAD_STAGES[stage], kind: c.kind || '', verdict: c.verdict || '',
-      nextStep: c.next_step || '', result: c.result || '', sentTo: c.sent_to || '',
+      nextStep: c.next_step || '', result: c.result || '', sentTo: c.sent_to || '', sentLink: c.sent_link || '',
+      todayItem: closed ? null : mine0?.item || (handoffStale ? { zone: 'do', group: 'decide', verb: 'Decide', day: handedOn, since: 'handed over', why: `Handed to career-ops ${handoffAge} days ago, not evaluated yet: evaluate it, or close the lead`, acts: ['lead-close-handoff'], kind2: 'handoff-stale' } : null),
       zone, view, verb, why, closed, own: mine0 ? { ...mine0, closed, item: closed ? null : mine0.item } : closed ? { closed, notes: o.row.notes || '', plan: o.row.plan || '', nextDate: o.row.next_date || '', item: null } : null,
       // What closing the lead also ends (live people, events still only watched), shown before the close.
       alsoCloses: closed ? [] : [...ppl.filter((p) => p.live).map((p) => ({ kind: 'person', id: p.id, name: p.name || p.id })), ...evs.filter((e) => e.live && e.status === 'Watching').map((e) => ({ kind: 'event', id: e.id, name: e.name }))],
